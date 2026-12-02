@@ -1022,7 +1022,7 @@ public final class Protocol {
                     this.indexabstract.put(UTF8.getBytes(entry.getKey().substring(14)), entry.getValue());
                 }
             }
-            this.references = CommonPattern.COMMA.split(resultMap.get("references"));
+            this.references = CommonPattern.COMMA.split(resultMap.getOrDefault("references", ""));
             this.links = new ArrayList<URIMetadataNode>(this.availableCount);
             for ( int n = 0; n < this.availableCount; n++ ) {
                 // get one single search result
