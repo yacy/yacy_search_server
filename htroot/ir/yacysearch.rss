@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/"
+     xmlns:dcterms="http://purl.org/dc/terms/" xmlns:media="http://search.yahoo.com/mrss/" xmlns:yacy="http://www.yacy.net/">
+  <channel>
+    <title>YaCy Search · #[query]#</title>
+    <link>#[base]#</link>
+    <description>Ranked search results for #[query]#</description>
+    #(feedInfo)#::<atom:link rel="self" type="application/rss+xml" href="#[self]#"/>
+    <yacy:partial>#[partial]#</yacy:partial>#(/feedInfo)#
+    <generator>YaCy</generator>
+    <yacy:collected>#[items]#</yacy:collected>
+#{items}#    <item>
+      <title>#[title]#</title>
+      <link>#[url]#</link>
+      <guid isPermaLink="true">#[url]#</guid>
+      <description>#[description]#</description>
+      #(modified)#::<dcterms:modified>#[iso]#</dcterms:modified>#(/modified)#
+      #(language)#::<dc:language>#[value]#</dc:language>#(/language)#
+      #{authors}#<dc:creator>#[name]#</dc:creator>#{/authors}#
+      #{topics}#<category>#[name]#</category>#{/topics}#
+      #{sources}#<yacy:source>#[id]#</yacy:source>#{/sources}#
+      #{media}#<media:content medium="image" url="#[url]#"/>#{/media}#
+    </item>
+#{/items}#  </channel>
+</rss>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>YaCy Search Feed #(searched)#::· #(/searched)##[query]#</title>
+  <link rel="icon" href="../favicon.ico">
+  #(searched)#::<link rel="alternate" type="application/rss+xml" href="#[self]#">#(/searched)#
+  <link rel="stylesheet" href="../env/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../env/bootstrap-base.css">
+  <link rel="stylesheet" href="../env/base.css">
+  <link rel="stylesheet" href="../env/style.css">
+  <style>
+    body { padding: 0; }
+    header.navbar { border-radius: 0; }
+    .feed-width { max-width: 860px; margin-inline: auto; padding-inline: 16px; }
+    header .feed-width, .feed-query { display: flex; align-items: center; gap: 16px; }
+    header .feed-width { min-height: 54px; }
+    header img { width: auto; height: 30px; }
+    header .feed-query { flex: 1; gap: 0; margin: 0; }
+    .feed-query input { min-width: 0; border-radius: 4px 0 0 4px; }
+    .feed-query button { border-radius: 0 4px 4px 0; }
+    .feed-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .feed-heading h1 { font-size: 24px; margin: 0; }
+    .feed-heading a { margin-inline-start: 12px; }
+    .feed-heading, .feed-hits li { border-bottom: 1px solid rgba(128, 128, 128, .25); padding-block: 12px; }
+    .feed-summary { margin: 12px 0; }
+    .feed-hits { padding-inline-start: 2em; }
+    .feed-hits li { margin: 0; padding-inline-start: 4px; overflow-wrap: anywhere; }
+    .feed-hits .linktitle { font-size: 15px; margin: 0; padding: 0; }
+    .feed-hits .url { font-size: 12px; }
+    .feed-hits p { margin: 3px 0; line-height: 1.45; }
+    .feed-hits small { display: block; margin-top: 4px; }
+    .feed-hits img { display: block; max-width: min(100%, 240px); max-height: 160px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header class="navbar #[simpleheadernavbar]#">
+    <div class="feed-width">
+      <a href="#[base]#"><img src="../env/grafics/YaCyLogo_120ppi.png" alt="YaCy"></a>
+      <form class="feed-query" action="searchfeed.html" method="get" role="search">
+        <label class="sr-only" for="query">Search query</label>
+        <input id="query" class="form-control" type="search" name="query" value="#[query]#" maxlength="256" required>
+        #{options}#<input type="hidden" name="#[key]#" value="#[value]#">#{/options}#
+        <button class="btn btn-default" type="submit">Search</button>
+      </form>
+    </div>
+  </header>
+  <main class="feed-width">
+    <div class="feed-heading">
+      <h1>Search feed</h1>
+      <nav aria-label="Search formats">
+        <a href="#[base]#">Interactive search</a>
+        <a href="#[self]#" type="application/rss+xml" #(searched)#hidden::#(/searched)#>RSS (XML)</a>
+      </nav>
+    </div>
+    #(searched)#::<p class="feed-summary">Collected results: #[count]# · Local index: #[localCount]# · Peers: #[remoteCount]#</p>#(/searched)#
+    #(partial)#::<p role="status">Some sources could not complete the search. The feed includes the results collected so far.</p>#(/partial)#
+    #(empty)#::<p>No results were collected for this search.</p>#(/empty)#
+    <ol class="feed-hits">
+      #{items}#<li class="searchresults">
+        <h4 class="linktitle" aria-level="2"><a href="#[url]#" rel="noreferrer">#[title]#</a></h4>
+        <p class="url"><a href="#[url]#" rel="noreferrer">#[url]#</a></p>
+        <p>#[description]#</p>
+        <small>#[origin]##{authors}# · #[name]##{/authors}##(modified)#:: · <time title="Last modified" datetime="#[iso]#">#[day]#</time>#(/modified)#</small>
+        #(thumbnail)#::<img src="#[src]#" loading="lazy" alt="">#(/thumbnail)#
+      </li>#{/items}#
+    </ol>
+  </main>
+</body>
+</html>

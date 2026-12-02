@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>YaCy Search</title>
+  <link rel="icon" href="../favicon.ico">
+  <link rel="search" type="application/opensearchdescription+xml" title="YaCy Search" href="../opensearchdescription.xml">
+  <!-- Share YaCy's menu controls, glyphs and peer skin. The IR stylesheet owns the layout. -->
+  <link rel="stylesheet" href="../env/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../env/bootstrap-base.css">
+  <link rel="stylesheet" href="../env/base.css">
+  <link rel="stylesheet" media="screen" href="../env/style.css">
+  <link rel="stylesheet" href="search-ui.css?v=13">
+  <script defer src="../env/bootstrap/js/jquery.min.js"></script>
+  <script defer src="../env/bootstrap/js/bootstrap.min.js"></script>
+  <script defer src="search-ui.js?v=15"></script>
+</head>
+<body id="yacysearch" class="search-idle" data-settings="#[settings]#">
+<a class="sr-only sr-only-focusable" href="#search">Skip to search</a>
+<nav class="navbar #[simpleheadernavbar]# navbar-fixed-top" aria-label="YaCy navigation">
+  <div class="container-fluid">
+    <div class="navbar-header">
+      <ul id="account" class="nav navbar-nav">
+        <li><a id="login" href="../Status.html?login=">Log in <span class="glyphicon glyphicon-log-in"></span></a></li>
+        <li id="username" class="navbar-text" hidden><span class="glyphicon glyphicon-user text-info" aria-hidden="true"></span> <span id="account-name"></span></li>
+      </ul>
+    </div>
+    <div id="nav-search"></div>
+    <button type="button" id="menu-toggle" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#topmenu" aria-controls="topmenu" aria-expanded="false">
+      <span class="sr-only">Toggle navigation</span><span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span>
+    </button>
+    <div id="topmenu" class="collapse navbar-collapse">
+      <ul class="nav navbar-nav navbar-right">
+        <li class="dropdown">
+          <a class="dropdown-toggle" href="#" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" title="Search Interfaces"><span class="hidden-sm">Search Interfaces</span><span class="visible-sm-inline glyphicon glyphicon-search" aria-hidden="true"></span> <b class="caret"></b></a>
+          <ul class="dropdown-menu">
+            <li><a id="classic" href="../yacysearch.html">Classic search</a></li>
+            <li><a id="file-search" href="../yacyinteractive.html">File Search</a></li>
+            <li><a href="../compare_yacy.html?display=0">Compare Search</a></li>
+            <li id="chat" hidden><a href="../yacychat.html">Chat</a></li>
+            <li><a href="../ViewFile.html">URL Viewer</a></li>
+            <li class="divider" role="separator"></li>
+            <li><a id="json-link" href="yacysearch.json?query=www">IR search JSON</a></li>
+            <li><a id="rss-link" href="yacysearch.rss?query=www">IR search RSS</a></li>
+            <li><a href="../solr/select?hl=false&amp;wt=opensearch&amp;q=description_txt%3A%5B*%20TO%20*%5D">Solr RSS</a></li>
+            <li><a href="../solr/select?wt=yjson&amp;query=www">Solr JSON</a></li>
+            <li><a href="../solr/collection1/select?q=*%3A*&amp;rows=3">Solr collection XML</a></li>
+            <li><a href="../solr/webgraph/select?q=*%3A*&amp;rows=3">Solr webgraph XML</a></li>
+          </ul>
+        </li>
+        <li class="dropdown">
+          <a href="#" data-toggle="dropdown" class="dropdown-toggle" aria-label="Help" role="button" aria-haspopup="true" aria-expanded="false"><span class="glyphicon glyphicon-question-sign"></span></a>
+          <ul class="dropdown-menu">
+            <li><a href="help/yacysearch.md">IR search help</a></li>
+            <li><a href="../ViewProfile.html?hash=localhash">Peer profile</a></li>
+            <li><a href="https://yacy.net/tutorials/">YaCy tutorials</a></li>
+            <li><a href="../jslicense.html" data-jslicense="1">JavaScript licenses</a></li>
+            <li class="divider" role="separator"></li>
+            <li><a href="https://yacy.net">Download YaCy</a></li>
+            <li><a href="https://community.searchlab.eu">Community forum</a></li>
+            <li><a href="https://github.com/yacy/yacy_search_server">Source code</a></li>
+            <li><a href="https://github.com/yacy/yacy_search_server/issues">Issue tracker</a></li>
+          </ul>
+        </li>
+        <li><form action="../Status.html" method="get"><button accesskey="s" type="submit" class="btn btn-default navbar-btn" title="Administration"><span class="glyphicon glyphicon-cog"></span> <span class="hidden-sm hidden-md">Administration &raquo;</span></button></form></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<header class="search-head">
+  <div id="home-search">
+    <h2 class="yacy" id="home-brand"><a id="brand" class="yacylogo" href="yacysearch.html"><img src="../env/grafics/YaCyLogo_120ppi.png" alt="YaCy"></a></h2>
+    <h2 class="yacy" id="home-greeting"></h2>
+    <form id="searchform" name="searchform" class="search form-inline query-form" action="yacysearch.html" method="get" role="search">
+      <fieldset class="maininput">
+        <label for="search" class="sr-only">Search the index</label>
+        <div class="input-group">
+          <input id="search" name="query" class="form-control searchinput" type="text" size="40" maxlength="256" required autocomplete="off">
+          <div class="input-group-btn">
+            <button id="Enter" type="submit" class="btn btn-primary">Search</button>
+            <button id="resort" type="button" class="btn btn-default" title="Update results" aria-label="Update results" hidden><span class="glyphicon glyphicon-sort" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <div class="yacysearch" id="home-types">
+          <label><input type="radio" name="contentdom" value="text" checked> Text</label>
+          <label><input type="radio" name="contentdom" value="image"> Images</label>
+          <label><input type="radio" name="contentdom" value="audio"> Audio</label>
+          <label><input type="radio" name="contentdom" value="video"> Video</label>
+          <label><input type="radio" name="contentdom" value="app"> Applications</label>
+          <a id="home-options" href="#sidebar" aria-controls="sidebar" aria-expanded="false">more options...</a>
+        </div>
+      </fieldset>
+    </form>
+  </div>
+</header>
+<div class="wrap search-layout">
+    <button id="filter-toggle" class="btn btn-default" type="button" aria-controls="sidebar" aria-expanded="false">Filters</button>
+    <aside id="sidebar" class="filter-rail" aria-label="Search filters">
+      <div id="resource" class="btn-group btn-group-justified" role="group" aria-label="Search in">
+        <div class="btn-group btn-group-xs"><button type="button" class="btn btn-default" value="global">Peer-to-Peer</button></div>
+        <div class="btn-group btn-group-xs"><button type="button" class="btn btn-default" value="local" title="Search only the local index">Stealth Mode</button></div>
+      </div>
+      <div id="order" class="btn-group btn-group-justified" role="group" aria-label="Order by">
+        <div class="btn-group btn-group-xs"><button type="button" class="btn btn-default" value="rank">Context Ranking</button></div>
+        <div class="btn-group btn-group-xs"><button type="button" class="btn btn-default" value="date">Sort by Date</button></div>
+      </div>
+      <div id="filter-types">
+        <div id="domains" class="type-tabs" role="group" aria-label="Content type">
+          <div class="type-tab"><button type="button" class="btn btn-default" data-domain="text"><span class="glyphicon glyphicon-file" aria-hidden="true"></span> Documents</button></div>
+          <div class="type-tab"><button type="button" class="btn btn-default" data-domain="image"><span class="glyphicon glyphicon-picture" aria-hidden="true"></span> Images</button></div>
+          <div class="type-tab"><button type="button" class="btn btn-default" data-domain="audio"><span class="glyphicon glyphicon-headphones" aria-hidden="true"></span> Audio</button></div>
+          <div class="type-tab"><button type="button" class="btn btn-default" data-domain="video"><span class="glyphicon glyphicon-film" aria-hidden="true"></span> Video</button></div>
+          <div class="type-tab"><button type="button" class="btn btn-default" data-domain="app"><span class="glyphicon glyphicon-th-large" aria-hidden="true"></span> Apps</button></div>
+        </div>
+      </div>
+      <div id="media-mode" hidden>
+      <div id="strict" class="btn-group btn-group-justified" role="group" aria-label="Media matching">
+        <div class="btn-group btn-group-xs"><button type="button" class="btn btn-default" value="false">Extended</button></div>
+        <div class="btn-group btn-group-xs"><button type="button" class="btn btn-default" value="true">Strict</button></div>
+      </div>
+      </div>
+      <div id="protocols" class="btn-group btn-group-justified" role="group" aria-label="Protocol"></div>
+      <div id="tagcloud"></div>
+      <div id="facets"></div>
+      <div id="locations"></div>
+      <details id="advanced"><summary>More options</summary>
+        <div class="language" id="filter-language">
+          <label for="lang-select" class="sr-only">Language</label>
+          <select name="lr" id="lang-select" form="searchform"><option value="">Any language</option>
+            <option value="lang_en">English</option><option value="lang_de">Deutsch</option><option value="lang_fr">Français</option>
+            <option value="lang_es">Español</option><option value="lang_it">Italiano</option><option value="lang_pt">Português</option>
+            <option value="lang_ru">Русский</option><option value="lang_nl">Nederlands</option><option value="lang_zh">中文</option>
+            <option value="lang_ja">日本語</option><option value="lang_ar">العربية</option></select>
+        </div>
+        <label>Results per page <select id="page-size"><option>10</option><option>20</option><option>50</option><option>100</option></select></label>
+        <label><input id="auto-rank" type="checkbox"> Apply new rankings automatically</label>
+        <label>Site <input id="site" type="text" form="searchform" placeholder="example.org"></label>
+        <label>Local collection <input id="collection" type="text" form="searchform" maxlength="100"></label>
+        <label>Spelling suggestions <input id="meanCount" type="number" form="searchform" min="0" max="30" value="5"></label>
+        <label><input id="indexof" type="checkbox"> Only directory listing pages</label>
+        <label>Filter collected URLs <input id="urlmaskfilter" type="text" form="searchform" maxlength="256" placeholder=".*"></label>
+        <label>Prefer matching URLs <input id="prefermaskfilter" type="text" form="searchform" maxlength="256"></label>
+        <button class="btn btn-default btn-xs" type="submit" form="searchform">Apply options</button>
+        <p><code>title:</code>, <code>body:</code>, <code>url:</code>, quoted phrases and <code>-word</code> refine a query.</p>
+        <label>Snippet verification <select id="verify"><option value="false">Indexed snippets</option><option value="iffresh">Verify if fresh</option><option value="ifexist">Use cache if present</option><option value="cacheonly">Verify from cache only</option><option value="nocache">Fetch a fresh copy</option><option value="nifty">Create a descriptive snippet</option></select></label>
+        <p id="verify-note" hidden>Live and cache verification run in classic search.</p>
+        <label>RWI constraint (classic search) <input id="constraint" type="text" form="searchform" maxlength="6"></label>
+        <a id="classic-options" href="../index.html?searchoptions=1">Classic search options</a>
+      </details>
+      <section id="about" class="nav-sidebar menugroup" hidden><h3></h3><p></p></section>
+    </aside>
+    <main id="results" class="result-pane" aria-labelledby="result-heading">
+      <h1 class="sr-only" id="result-heading">Search results</h1>
+      <div id="result-status" class="progress">
+        <div id="progress" role="progressbar" class="progress-bar-info" aria-label="Collecting search results" hidden></div>
+        <strong id="summary" role="status" aria-live="polite">Enter a word or phrase to find indexed pages.</strong>
+        <details id="source-report" hidden>
+          <summary><span id="source-summary" aria-live="polite"></span></summary>
+          <ul id="source-operations"></ul>
+        </details>
+        <a id="feed" hidden title="RSS feed">RSS</a>
+      </div>
+      <noscript><p>Enable JavaScript to use this search page, or open <a href="../yacysearch.html">classic search</a>.</p></noscript>
+      <div id="feedback" role="status"></div>
+      <div id="active-filters" aria-label="Active filters"></div>
+      <div id="player-tools" class="btn-group btn-group-xs" hidden>
+        <button id="play-all" type="button" class="btn btn-default">Play all</button>
+        <button id="stop-all" type="button" class="btn btn-default">Stop all</button>
+      </div>
+      <div id="image-errors" hidden><button id="toggle-errors" type="button" class="btn btn-default btn-xs" aria-expanded="false"></button></div>
+      <div id="gallery-tools" hidden>
+        <span id="gallery-count"></span>
+        <div class="gallery-layouts" role="group" aria-label="Gallery layout">
+          <button type="button" class="btn btn-default active" value="pages" aria-pressed="true"><span class="glyphicon glyphicon-list" aria-hidden="true"></span> Pages</button>
+          <button type="button" class="btn btn-default" value="mosaic" aria-pressed="false"><span class="glyphicon glyphicon-th-large" aria-hidden="true"></span> Mosaic</button>
+          <button type="button" class="btn btn-default" value="grid" aria-pressed="false"><span class="glyphicon glyphicon-th" aria-hidden="true"></span> Grid</button>
+        </div>
+      </div>
+      <div id="resultscontainer"></div>
+      <nav aria-label="Result pages"><ul id="pagination" class="pagination"></ul></nav>
+    </main>
+</div>
+<dialog id="preview" aria-labelledby="preview-title">
+  <div class="preview-bar">
+    <h2 id="preview-title"></h2><span id="preview-position" role="status"></span>
+    <button type="button" class="btn btn-default" id="close-preview" aria-label="Close preview" aria-keyshortcuts="Escape Enter"><span class="glyphicon glyphicon-remove" aria-hidden="true"></span></button>
+  </div>
+  <div class="preview-canvas">
+    <div id="preview-stage" role="group" aria-labelledby="preview-title" aria-keyshortcuts="F" tabindex="-1" autofocus></div>
+    <button type="button" class="btn btn-default" id="preview-prev" aria-label="Previous image" aria-keyshortcuts="ArrowLeft ArrowUp PageUp Backspace"><span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span></button>
+    <button type="button" class="btn btn-default" id="preview-next" aria-label="Next image" aria-keyshortcuts="ArrowRight ArrowDown PageDown Space"><span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span></button>
+  </div>
+  <div class="preview-footer">
+    <div><span id="preview-host"></span> <span id="preview-size"></span></div>
+    <a id="preview-original" target="_blank" rel="noopener noreferrer">Open original ↗</a>
+  </div>
+  <details id="preview-details"><summary>Source page</summary><div id="preview-document"></div></details>
+</dialog>
+</body>
+</html>
