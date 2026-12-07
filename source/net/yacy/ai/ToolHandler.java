@@ -20,6 +20,8 @@
 
 package net.yacy.ai;
 
+import java.net.InetAddress;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -38,6 +40,27 @@ public interface ToolHandler {
             return err.toString();
         } catch (JSONException e) {
             return "{\"error\":\"" + (message == null ? "error" : message.replace("\"", "'")) + "\"}";
+        }
+    }
+
+    /**
+     * Check if a host resolves to a loopback, wildcard, link-local or private address.
+     * Tools must not reach such hosts: requests from the peer itself to localhost are
+     * granted administrator rights and private ranges expose internal services.
+     *
+     * @param host host name or IP literal
+     * @return true if the host must not be contacted by a tool
+     */
+    public static boolean isBlockedHost(final String host) {
+        if (host == null || host.isEmpty()) return true;
+        try {
+            for (final InetAddress a : InetAddress.getAllByName(host)) {
+                if (a.isLoopbackAddress() || a.isAnyLocalAddress() || a.isLinkLocalAddress() || a.isSiteLocalAddress()
+                        || (a.getAddress().length == 16 && (a.getAddress()[0] & 0xfe) == 0xfc)) return true;
+            }
+            return false;
+        } catch (final Exception e) {
+            return true;
         }
     }
 }

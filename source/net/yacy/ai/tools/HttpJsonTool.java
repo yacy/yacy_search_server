@@ -126,6 +126,9 @@ public class HttpJsonTool implements ToolHandler {
         if (!"http".equalsIgnoreCase(protocol) && !"https".equalsIgnoreCase(protocol)) {
             return ToolHandler.errorJson("Only http/https URLs are allowed. don't try again");
         }
+        if (ToolHandler.isBlockedHost(digestUrl.getHost())) {
+            return ToolHandler.errorJson("Local or private addresses are not allowed. don't try again");
+        }
 
         final String method = args.optString("method", "GET").trim().toUpperCase();
         if (!ALLOWED_METHODS.contains(method)) {
@@ -140,7 +143,7 @@ public class HttpJsonTool implements ToolHandler {
         try {
             final URL url = new URI(digestUrl.toNormalform(true)).toURL();
             conn = (HttpURLConnection) url.openConnection();
-            conn.setInstanceFollowRedirects(true);
+            conn.setInstanceFollowRedirects(false);
             conn.setRequestMethod(method);
             conn.setConnectTimeout(timeoutMs);
             conn.setReadTimeout(timeoutMs);
