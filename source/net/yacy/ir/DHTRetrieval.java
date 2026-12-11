@@ -108,6 +108,9 @@ public final class DHTRetrieval implements SearchExecution.PeerSource {
         public Phase phase() { return this.phase; }
         public List<String> terms() { return this.words; }
         public Set<String> urlHashes() { return this.urls; }
+        Request forWave(final int size) {
+            return this.partitions == size ? this : new Request(this.scheme, this.branch, this.peer, this.phase, this.words, this.urls, size);
+        }
     }
 
     /** The match estimate belongs only to this peer and request. Postings are keyed by normalized query word.
@@ -131,30 +134,35 @@ public final class DHTRetrieval implements SearchExecution.PeerSource {
         final List<Clause> positive = new ArrayList<>();
         for (final Clause clause : query.clauses()) {
             if (hasRequired && clause.occurrence() == Occurrence.OPTIONAL) continue;
-            if (clause.field() == Field.BODY || (clause.field() == Field.ANY && clause.words().size() > 1)) {
-                throw new UnsupportedOperationException("The remote RWI cannot verify body restrictions or unscoped phrases");
+            if (clause.field() == Field.BODY) {
+                if (clause.occurrence() == Occurrence.OPTIONAL) continue;
+                throw new UnsupportedOperationException("Peer replies do not identify the document body separately");
             }
             if (clause.occurrence() == Occurrence.EXCLUDED) {
+                if (clause.field() == Field.ANY && clause.words().size() > 1) {
+                    throw new UnsupportedOperationException("Peer replies cannot establish the absence of a phrase in the full document");
+                }
                 if (clause.field() == Field.ANY) excluded.addAll(clause.words());
-                else checks.add(clause);
+                checks.add(clause);
             } else {
                 positive.add(clause);
             }
         }
+        if (positive.isEmpty()) throw new UnsupportedOperationException("No positive clause can be verified from peer replies");
         final String exclude = hashes(excluded);
         final List<Branch> branches = new ArrayList<>();
         if (hasRequired) {
             final Set<String> words = new LinkedHashSet<>();
             for (final Clause clause : positive) {
                 words.addAll(clause.words());
-                if (clause.field() != Field.ANY) checks.add(clause);
+                if (clause.field() != Field.ANY || clause.words().size() > 1) checks.add(clause);
             }
             if (Collections.disjoint(words, excluded)) branches.add(new Branch(query, List.copyOf(words), exclude, List.copyOf(checks)));
         } else {
             for (final Clause clause : new LinkedHashSet<>(positive)) {
                 if (!Collections.disjoint(clause.words(), excluded)) continue;
                 final List<Clause> alternative = new ArrayList<>(checks);
-                if (clause.field() != Field.ANY) alternative.add(clause);
+                if (clause.field() != Field.ANY || clause.words().size() > 1) alternative.add(clause);
                 branches.add(new Branch(query, List.copyOf(new LinkedHashSet<>(clause.words())), exclude, List.copyOf(alternative)));
             }
         }
@@ -177,12 +185,23 @@ public final class DHTRetrieval implements SearchExecution.PeerSource {
         return plan(query, phase, maxRequests, List.of());
     }
 
+    @Override
+    public List<Request> primaryCandidates(final SearchQuery query, final int waveSize) {
+        if (this.sb.getConfigBool(SwitchboardConstants.DEBUG_SEARCH_REMOTE_DHT_OFF, false)) return List.of();
+        // Select owners once. The execution only contacts the next wave when the reader needs it.
+        return plan(this.sb.peers, cluster(), query, Phase.PRIMARY, Math.max(waveSize, SearchExecution.MAX_COLLECTED), List.of(), true);
+    }
+
     /** During abstract discovery, spend the quota only on words still missing from the primary replies. */
     @Override
     public List<Request> plan(final SearchQuery query, final Phase phase, final int maxRequests, final List<Reply> primaryReplies) {
-        final SortedSet<byte[]> cluster = this.sb.isRobinsonMode()
+        if (this.sb.getConfigBool(SwitchboardConstants.DEBUG_SEARCH_REMOTE_DHT_OFF, false)) return List.of();
+        return plan(this.sb.peers, cluster(), query, phase, maxRequests, primaryReplies);
+    }
+
+    private SortedSet<byte[]> cluster() {
+        return this.sb.isRobinsonMode()
                 ? (this.sb.clusterhashes == null ? Collections.emptySortedSet() : this.sb.clusterhashes) : null;
-        return plan(this.sb.peers, cluster, query, phase, maxRequests, primaryReplies);
     }
 
     /** A null cluster selects DHT owners. An explicit cluster limits routing to its connected members. */
@@ -193,6 +212,11 @@ public final class DHTRetrieval implements SearchExecution.PeerSource {
 
     public static List<Request> plan(final SeedDB network, final SortedSet<byte[]> cluster, final SearchQuery query,
             final Phase phase, final int maxRequests, final List<Reply> primaryReplies) {
+        return plan(network, cluster, query, phase, maxRequests, primaryReplies, false);
+    }
+
+    private static List<Request> plan(final SeedDB network, final SortedSet<byte[]> cluster, final SearchQuery query,
+            final Phase phase, final int maxRequests, final List<Reply> primaryReplies, final boolean includeReplicas) {
         if (phase != Phase.PRIMARY && phase != Phase.ABSTRACT) throw new IllegalArgumentException("Use followUp for secondary requests");
         if (maxRequests < 0) throw new IllegalArgumentException("Negative request limit");
         final List<Branch> alternatives = branches(query);
@@ -221,7 +245,7 @@ public final class DHTRetrieval implements SearchExecution.PeerSource {
                     seeds = DHTSelection.selectClusterPeers(network, cluster);
                 } else {
                     seeds = DHTSelection.selectDHTSearchTargets(network, Word.words2hashesHandles(terms), 3, 1,
-                            1, network.redundancy(), ThreadLocalRandom.current());
+                            includeReplicas ? network.redundancy() : 1, network.redundancy(), ThreadLocalRandom.current());
                 }
                 final List<Request> route = new ArrayList<>();
                 for (final Seed seed : seeds) {
@@ -245,7 +269,7 @@ public final class DHTRetrieval implements SearchExecution.PeerSource {
             }
             if (planned.size() == before) break;
         }
-        return planned.stream().map(r -> new Request(scheme, r.branch, r.peer, phase, r.words, r.urls, planned.size())).toList();
+        return planned.stream().map(r -> r.forWave(planned.size())).toList();
     }
 
     /**
@@ -307,6 +331,7 @@ public final class DHTRetrieval implements SearchExecution.PeerSource {
     @Override
     public Reply fetch(final Request request, final int limit, final int timeAllowedMillis) throws IOException {
         if (limit < 0 || timeAllowedMillis <= 0) throw new IllegalArgumentException("Invalid row limit or time budget");
+        if (this.sb.getConfigBool(SwitchboardConstants.DEBUG_SEARCH_REMOTE_DHT_OFF, false)) throw new IOException("Remote DHT search is disabled");
         final long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeAllowedMillis);
         final SeedDB network = this.sb.peers;
         if (network == null || network.scheme != request.scheme || (this.sb.isRobinsonMode() && (this.sb.clusterhashes == null
@@ -363,6 +388,11 @@ public final class DHTRetrieval implements SearchExecution.PeerSource {
             parts.put("strictContentDom", UTF8.StringBody(Boolean.toString(filters.strict())));
         }
         if (filters.site() != null) parts.put("sitehost", UTF8.StringBody(filters.site()));
-        if (filters.language() != null) parts.put("language", UTF8.StringBody(filters.language()));
+        if (filters.filetype() != null) parts.put("filetype", UTF8.StringBody(filters.filetype()));
+        if (filters.language() != null) {
+            parts.put("language", UTF8.StringBody(filters.language()));
+            // language sets the ranking preference. The receiver parses the hard filter from modifier.
+            if (filters.language().length() == 2) parts.put("modifier", UTF8.StringBody("/language/" + filters.language()));
+        }
     }
 }

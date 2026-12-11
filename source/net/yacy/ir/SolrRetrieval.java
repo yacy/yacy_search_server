@@ -36,6 +36,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 import org.apache.lucene.index.IndexableField;
 import org.apache.lucene.search.TotalHits;
@@ -59,14 +60,12 @@ import net.yacy.ir.SearchQuery.Field;
 import net.yacy.ir.SearchQuery.Domain;
 import net.yacy.cora.document.analysis.Classification;
 import net.yacy.cora.document.id.MultiProtocolURL;
-import net.yacy.document.SentenceReader;
-import net.yacy.document.SnippetExtractor;
 import net.yacy.kelondro.data.meta.URIMetadataNode;
 import net.yacy.search.schema.CollectionConfiguration;
 import net.yacy.search.schema.CollectionSchema;
 
 /** Local collection retrieval. Each call owns its Solr request and reads one searcher snapshot. */
-public final class SolrRetrieval implements SearchExecution.LocalIndex {
+public final class SolrRetrieval implements SearchExecution.PagedLocalIndex {
     private final EmbeddedSolrConnector connector;
     private final Map<String, String> facetFields;
 
@@ -108,25 +107,83 @@ public final class SolrRetrieval implements SearchExecution.LocalIndex {
      */
     @Override
     public Result search(final SearchQuery query, final int limit, final int timeAllowedMillis) throws IOException {
-        return search(query, limit, timeAllowedMillis, Set.of());
+        return search(query, 0, limit, timeAllowedMillis);
+    }
+
+    @Override
+    public Result search(final SearchQuery query, final int offset, final int limit, final int timeAllowedMillis) throws IOException {
+        return search(query, offset, limit, timeAllowedMillis, Set.of());
     }
 
     @Override
     public Result matchHashes(final SearchQuery query, final Set<String> hashes, final int timeAllowedMillis) throws IOException {
         if (hashes.isEmpty()) return new Result(List.of(), 0, true, false, 0);
-        return search(query, hashes.size(), timeAllowedMillis, hashes);
+        return search(query, 0, hashes.size(), timeAllowedMillis, hashes);
     }
 
-    private Result search(final SearchQuery query, final int limit, final int timeAllowedMillis,
+    private Result search(final SearchQuery query, final int offset, final int limit, final int timeAllowedMillis,
             final Set<String> hashes) throws IOException {
         Objects.requireNonNull(query);
-        if (limit < 0 || timeAllowedMillis < 1) throw new IllegalArgumentException("Invalid row limit or time budget");
+        if (offset < 0 || limit < 0 || timeAllowedMillis < 1) throw new IllegalArgumentException("Invalid row offset, limit or time budget");
         if (this.connector.getServer() == null || this.connector.isClosed()) throw new IOException("Local Solr is closed");
         if (query.clauses().isEmpty() && query.filters().equals(SearchQuery.Filters.NONE)) {
             return new Result(List.of(), 0, true, false, 0);
         }
         final long start = System.nanoTime();
         final long budget = TimeUnit.MILLISECONDS.toNanos(timeAllowedMillis);
+        final Select select = select(query, offset, limit, hashes);
+        final var params = select.params();
+        final Set<String> stored = select.fields();
+        final long remaining = budget - (System.nanoTime() - start);
+        if (remaining <= 0) return new Result(List.of(), 0, false, true, 0);
+        params.setTimeAllowed((int) Math.max(1, TimeUnit.NANOSECONDS.toMillis(remaining)));
+        final List<SearchCandidate> candidates = new ArrayList<>();
+        final var decoder = new RowDecoder(query, SearchCandidate.Source.LOCAL_SOLR);
+        int skipped = 0;
+        try (final SolrQueryRequest request = this.connector.request(params)) {
+            final SolrCore core = request.getCore();
+            final SolrQueryResponse response = new SolrQueryResponse();
+            // Solr's query limits use the active request context. Release it on every exit.
+            SolrRequestInfo.setRequestInfo(new SolrRequestInfo(request, response));
+            try {
+                core.execute(core.getRequestHandler(EmbeddedSolrConnector.SELECT), request, response);
+                if (response.getException() != null) throw new IOException("Local Solr select failed", response.getException());
+                boolean partial = !SolrQueryResponse.haveCompleteResults(response.getResponseHeader());
+                if (!(response.getResponse() instanceof final ResultContext context)) {
+                    if (partial) return new Result(List.of(), 0, false, true, 0);
+                    throw new IOException("Local Solr select returned no document list");
+                }
+                final DocList matches = context.getDocList();
+                final boolean exact = !partial && matches.hitCountRelation() == TotalHits.Relation.EQUAL_TO;
+                final DocIterator rows = matches.iterator();
+                for (int ordinal = offset; rows.hasNext(); ordinal++) {
+                    if (System.nanoTime() - start >= budget) {
+                        partial = true;
+                        break;
+                    }
+                    // A cache hit can include lazy fields outside fl. Only convert the requested fields.
+                    final var indexed = request.getSearcher().getDocFetcher().doc(rows.nextDoc(), stored);
+                    final var projected = new org.apache.lucene.document.Document();
+                    for (final IndexableField field : indexed) {
+                        if (stored.contains(field.name())) projected.add(field);
+                    }
+                    final SolrDocument row = this.connector.doc2SolrDoc(projected);
+                    final SearchCandidate candidate = decoder.decode(row, ordinal);
+                    if (candidate == null) skipped++;
+                    else candidates.add(candidate);
+                }
+                return new Result(candidates, matches.matches(), exact && !query.filters().indexOnly(), partial, skipped);
+            } finally {
+                SolrRequestInfo.clearRequestInfo();
+            }
+        } catch (final SolrException e) {
+            throw new IOException("Local Solr select failed", e);
+        }
+    }
+
+    record Select(SolrQuery params, Set<String> fields) { }
+
+    Select select(final SearchQuery query, final int offset, final int limit, final Set<String> hashes) {
         final String id = CollectionSchema.id.getSolrFieldName();
         final String sku = CollectionSchema.sku.getSolrFieldName();
         final String title = CollectionSchema.title.getSolrFieldName();
@@ -134,21 +191,30 @@ public final class SolrRetrieval implements SearchExecution.LocalIndex {
         final String language = CollectionSchema.language_s.getSolrFieldName();
         final String length = CollectionSchema.wordcount_i.getSolrFieldName();
         final String modified = CollectionSchema.last_modified.getSolrFieldName();
-        final List<String> urlFields = List.of(CollectionSchema.host_organization_s.getSolrFieldName(),
+        final List<String> urlKeywords = List.of(CollectionSchema.host_organization_s.getSolrFieldName(),
                 CollectionSchema.url_paths_sxt.getSolrFieldName(), CollectionSchema.url_file_name_s.getSolrFieldName(),
-                CollectionSchema.url_file_name_tokens_t.getSolrFieldName(), CollectionSchema.url_file_ext_s.getSolrFieldName());
+                CollectionSchema.url_file_ext_s.getSolrFieldName());
 
         final StringJoiner expression = new StringJoiner(" ");
         if (query.positiveTerms().isEmpty()) expression.add("+*:*"); // Anchor exclusion-only and filter-only searches.
         for (final Clause clause : query.clauses()) {
             // Clause words are normalized letters, marks and numbers. Quoting also protects words like AND.
-            final String phrase = ":\"" + String.join(" ", clause.words()) + "\"";
+            final String quoted = "\"" + String.join(" ", clause.words()) + "\"";
             final StringJoiner fields = new StringJoiner(" OR ", "(", ")");
-            if (clause.field() == Field.TITLE || clause.field() == Field.ANY) fields.add(title + phrase);
-            if (clause.field() == Field.BODY || clause.field() == Field.ANY) fields.add(body + phrase);
-            if (clause.field() == Field.ANY && query.filters().domain() == Domain.IMAGE) fields.add(CollectionSchema.images_text_t.getSolrFieldName() + phrase);
+            final List<String> textFields = new ArrayList<>(4);
+            if (clause.field() == Field.TITLE || clause.field() == Field.ANY) textFields.add(title);
+            if (clause.field() == Field.BODY || clause.field() == Field.ANY) textFields.add(body);
+            if (clause.field() == Field.ANY && query.filters().domain() == Domain.IMAGE) textFields.add(CollectionSchema.images_text_t.getSolrFieldName());
             if (clause.field() == Field.URL || clause.field() == Field.ANY) {
-                for (final String field : urlFields) fields.add(field + phrase);
+                textFields.add(CollectionSchema.url_file_name_tokens_t.getSolrFieldName());
+                for (final String field : urlKeywords) fields.add(field + ":" + quoted);
+            }
+            if (clause.phrase() || clause.occurrence() == SearchQuery.Occurrence.EXCLUDED) {
+                // Surround's W requires consecutive indexed terms in one field, without query-time synonyms.
+                final String literal = clause.words().size() == 1 ? quoted : "W(\"" + String.join("\",\"", clause.words()) + "\")";
+                fields.add("{!surround v='" + String.join(":", textFields) + ":" + literal + "'}");
+            } else {
+                for (final String field : textFields) fields.add(field + ":" + quoted);
             }
             final String sign = switch (clause.occurrence()) {
                 case REQUIRED -> "+";
@@ -161,15 +227,25 @@ public final class SolrRetrieval implements SearchExecution.LocalIndex {
         params.set("defType", "lucene");
         params.set("q.op", "OR");
         params.set("distrib", false);
-        params.setStart(0).setRows(limit);
+        params.setStart(offset).setRows(limit);
         params.setSort("score", SolrQuery.ORDER.desc).addSort(id, SolrQuery.ORDER.asc);
         params.addFilterQuery(CollectionSchema.httpstatus_i.getSolrFieldName() + ":200");
         if (query.filters().site() != null) {
             final String host = query.filters().site();
-            final String alias = host.startsWith("www.") ? host.substring(4) : "www." + host;
-            params.addFilterQuery(CollectionSchema.host_s.getSolrFieldName() + ":(\"" + host + "\" OR \"" + alias + "\")");
+            params.addFilterQuery(CollectionSchema.host_s.getSolrFieldName() + ":(\"" + host + "\" OR \"" + query.filters().siteAlias() + "\")");
         }
-        if (query.filters().language() != null) params.addFilterQuery(language + ":\"" + query.filters().language() + "\"");
+        if (query.filters().language() != null) {
+            // language_s is a case-sensitive keyword. BCP 47 tags can arrive in mixed case in imported indexes.
+            final String tag = query.filters().language();
+            final StringBuilder pattern = new StringBuilder(language).append(":/");
+            for (int i = 0; i < tag.length(); i++) {
+                final char c = tag.charAt(i);
+                if (Character.isLetter(c)) pattern.append('[').append(Character.toLowerCase(c)).append(Character.toUpperCase(c)).append(']');
+                else pattern.append(c); // A validated language tag contains only ASCII letters, digits and hyphens.
+            }
+            params.addFilterQuery(pattern.append('/').toString());
+        }
+        if (query.filters().filetype() != null) params.addFilterQuery(CollectionSchema.url_file_ext_s.getSolrFieldName() + ":\"" + query.filters().filetype() + "\"");
         if (query.filters().indexOnly()) params.addFilterQuery(title + ":\"index of\"");
         if (query.filters().collection() != null) {
             params.set("irCollection", query.filters().collection());
@@ -209,82 +285,67 @@ public final class SolrRetrieval implements SearchExecution.LocalIndex {
             }
         }
         params.setFields(stored.toArray(String[]::new));
-        final long remaining = budget - (System.nanoTime() - start);
-        if (remaining <= 0) return new Result(List.of(), 0, false, true, 0);
-        params.setTimeAllowed((int) Math.max(1, TimeUnit.NANOSECONDS.toMillis(remaining)));
-        final List<SearchCandidate> candidates = new ArrayList<>();
-        final Set<String> positiveTerms = Set.copyOf(query.positiveTerms());
-        int skipped = 0;
-        try (final SolrQueryRequest request = this.connector.request(params)) {
-            final SolrCore core = request.getCore();
-            final SolrQueryResponse response = new SolrQueryResponse();
-            // Solr's query limits use the active request context. Release it on every exit.
-            SolrRequestInfo.setRequestInfo(new SolrRequestInfo(request, response));
-            try {
-                core.execute(core.getRequestHandler(EmbeddedSolrConnector.SELECT), request, response);
-                if (response.getException() != null) throw new IOException("Local Solr select failed", response.getException());
-                boolean partial = !SolrQueryResponse.haveCompleteResults(response.getResponseHeader());
-                if (!(response.getResponse() instanceof final ResultContext context)) {
-                    if (partial) return new Result(List.of(), 0, false, true, 0);
-                    throw new IOException("Local Solr select returned no document list");
-                }
-                final DocList matches = context.getDocList();
-                final boolean exact = !partial && matches.hitCountRelation() == TotalHits.Relation.EQUAL_TO;
-                final DocIterator rows = matches.iterator();
-                for (int ordinal = 0; rows.hasNext(); ordinal++) {
-                    if (System.nanoTime() - start >= budget) {
-                        partial = true;
-                        break;
-                    }
-                    // A cache hit can include lazy fields outside fl. Only convert the requested fields.
-                    final var indexed = request.getSearcher().getDocFetcher().doc(rows.nextDoc(), stored);
-                    final var projected = new org.apache.lucene.document.Document();
-                    for (final IndexableField field : indexed) {
-                        if (stored.contains(field.name())) projected.add(field);
-                    }
-                    final SolrDocument row = this.connector.doc2SolrDoc(projected);
-                    final String hash = (String) row.getFirstValue(id);
-                    final String url = (String) row.getFirstValue(sku);
-                    final String firstTitle = (String) row.getFirstValue(title);
-                    if (query.filters().indexOnly() && (firstTitle == null || !firstTitle.toLowerCase(Locale.ROOT).startsWith("index of"))) {
-                        skipped++;
-                        continue;
-                    }
-                    final Date date = (Date) row.getFirstValue(modified);
-                    final Instant timestamp = date == null ? null : date.toInstant();
-                    final Document document;
-                    try {
-                        if (hash == null) throw new IllegalArgumentException("Missing URL hash");
-                        document = new Document(hash, url == null ? null : URI.create(url),
-                                firstTitle != null && firstTitle.length() > SearchCandidate.MAX_FIELD_CHARS ? null : firstTitle,
-                                (String) row.getFirstValue(language), (Integer) row.getFirstValue(length), timestamp,
-                                this.facetFields == null ? SearchCandidate.Display.EMPTY : display(row, query, positiveTerms));
-                    } catch (final IllegalArgumentException invalidDocument) {
-                        skipped++;
-                        continue;
-                    }
-                    final Map<String, EnumMap<Field, TermEvidence>> evidence = new HashMap<>();
-                    SearchCandidate.collectEvidence(query, Field.TITLE, row.getFieldValues(title), evidence);
-                    SearchCandidate.collectEvidence(query, Field.BODY, row.getFieldValues(body), evidence);
-                    SearchCandidate.collectEvidence(query, Field.URL, row.getFieldValues(sku), evidence);
-                    candidates.add(new SearchCandidate(query, document, SearchCandidate.Source.LOCAL_SOLR, ordinal, evidence, null));
-                }
-                return new Result(candidates, matches.matches(), exact && !query.filters().indexOnly(), partial, skipped);
-            } finally {
-                SolrRequestInfo.clearRequestInfo();
+        return new Select(params, stored);
+    }
+
+    /** Local and peer Solr rows use the same display and ranking evidence. */
+    final class RowDecoder {
+        private final SearchQuery query;
+        private final SearchCandidate.Source source;
+        private final Set<String> positiveTerms, requiredWords;
+        private final Pattern quotedPhrases;
+
+        RowDecoder(final SearchQuery query, final SearchCandidate.Source source) {
+            this.query = query;
+            this.source = source;
+            this.positiveTerms = Set.copyOf(query.positiveTerms());
+            this.quotedPhrases = SolrRetrieval.this.facetFields == null ? null : SearchPassage.quotedPhrases(query);
+            this.requiredWords = new HashSet<>();
+            if (positiveTerms.size() > 1) for (final Clause clause : query.clauses()) {
+                if (clause.field() == Field.ANY && clause.occurrence() == SearchQuery.Occurrence.REQUIRED) requiredWords.addAll(clause.words());
             }
-        } catch (final SolrException e) {
-            throw new IOException("Local Solr select failed", e);
+        }
+
+        SearchCandidate decode(final SolrDocument row, final int ordinal) {
+            final String hash = (String) row.getFirstValue(CollectionSchema.id.getSolrFieldName());
+            if (hash == null) return null;
+            final String url = (String) row.getFirstValue(CollectionSchema.sku.getSolrFieldName());
+            final String title = CollectionSchema.title.getSolrFieldName();
+            final String firstTitle = (String) row.getFirstValue(title);
+            if (query.filters().indexOnly() && (firstTitle == null || !firstTitle.toLowerCase(Locale.ROOT).startsWith("index of"))) return null;
+            final Date date = (Date) row.getFirstValue(CollectionSchema.last_modified.getSolrFieldName());
+            final Instant timestamp = date == null ? null : date.toInstant();
+            final Document document;
+            try {
+                document = new Document(hash, url == null ? null : URI.create(url),
+                        firstTitle != null && firstTitle.length() > SearchCandidate.MAX_FIELD_CHARS ? null : firstTitle,
+                        (String) row.getFirstValue(CollectionSchema.language_s.getSolrFieldName()),
+                        (Integer) row.getFirstValue(CollectionSchema.wordcount_i.getSolrFieldName()), timestamp,
+                        facetFields == null ? SearchCandidate.Display.EMPTY : display(row, query, positiveTerms, quotedPhrases));
+            } catch (final IllegalArgumentException invalidDocument) {
+                return null;
+            }
+            final Map<String, EnumMap<Field, TermEvidence>> evidence = new HashMap<>();
+            SearchCandidate.collectEvidence(query, Field.TITLE, row.getFieldValues(title), evidence);
+            SearchCandidate.collectEvidence(query, Field.BODY, row.getFieldValues(CollectionSchema.text_t.getSolrFieldName()), evidence);
+            SearchCandidate.collectEvidence(query, Field.URL, row.getFieldValues(CollectionSchema.sku.getSolrFieldName()), evidence);
+            for (final String word : requiredWords) {
+                // Solr verified the required clause even if the matching field is unavailable
+                // to the evidence scan (for example an oversized body or indexed image text).
+                evidence.computeIfAbsent(word, k -> new EnumMap<>(Field.class)).put(Field.ANY, TermEvidence.PRESENT);
+            }
+            return new SearchCandidate(query, document, source, ordinal, evidence, null);
         }
     }
 
-    private SearchCandidate.Display display(final SolrDocument row, final SearchQuery query, final Set<String> positiveTerms) {
+    private SearchCandidate.Display display(final SolrDocument row, final SearchQuery query, final Set<String> positiveTerms, final Pattern quotedPhrases) {
         final Map<String, List<String>> facets = new HashMap<>();
         for (final var field : this.facetFields.entrySet()) {
             final var values = row.getFieldValues(field.getKey());
             if (values == null) continue;
             final Set<String> labels = new LinkedHashSet<>();
             for (final Object value : values) {
+                if (value == null) continue;
                 final String text = value instanceof Date d ? d.toInstant().toString().substring(0, 10) : value.toString();
                 final String bounded = text.substring(0, Math.min(512, text.length()));
                 for (final String label : field.getValue().equals("topics") ? bounded.split("[,;\\s]+") : new String[]{bounded}) {
@@ -296,30 +357,23 @@ public final class SolrRetrieval implements SearchExecution.LocalIndex {
             if (!labels.isEmpty()) facets.put(field.getValue(), List.copyOf(labels));
         }
         final String body = Objects.toString(row.getFirstValue(CollectionSchema.text_t.getSolrFieldName()), "");
-        String snippet = Objects.toString(row.getFirstValue(CollectionSchema.description_txt.getSolrFieldName()), "");
-        int start = 0;
-        if (snippet.isBlank()) {
-            snippet = body;
-            final String prefix = snippet.substring(0, Math.min(4096, snippet.length())).toLowerCase(Locale.ROOT);
-            for (final String word : query.positiveTerms()) {
-                final int at = prefix.indexOf(word);
-                if (at >= 0) { start = Math.max(0, at - 80); break; }
+        final String descriptionField = CollectionSchema.description_txt.getSolrFieldName();
+        final String description = Objects.toString(row.getFirstValue(descriptionField), "");
+        final SearchPassage bodyMatch = SearchPassage.find(body, positiveTerms, quotedPhrases, false);
+        SearchPassage best = bodyMatch;
+        final var descriptions = row.getFieldValues(descriptionField);
+        if (descriptions != null && !positiveTerms.isEmpty()) {
+            // Description fields can contain several independent text values.
+            for (final Object value : descriptions) {
+                if (best != null && best.context() && best.terms() == positiveTerms.size() && (quotedPhrases == null || best.quoted())) break;
+                final SearchPassage match = SearchPassage.find(Objects.toString(value, ""), positiveTerms, quotedPhrases, false);
+                if (match != null && match.betterThan(best)) best = match;
             }
         }
-        // Keep a longer passage with the winning document. The feed can then use the same
-        // snapshot without another Solr request or a live fetch for each URL.
-        String passage = body.substring(0, Math.min(640, body.length())).strip();
-        if (body.length() > 640 && !positiveTerms.isEmpty()) {
-            final SentenceReader sentences = new SentenceReader(body.substring(0, Math.min(32768, body.length())));
-            try {
-                final String match = new SnippetExtractor(sentences, positiveTerms, 640).getSnippet();
-                if (match != null && !match.isBlank()) passage = match.substring(0, Math.min(640, match.length())).strip();
-            } catch (final UnsupportedOperationException noPassage) {
-                // Title, URL and analyzer matches need not have a literal match in the stored text.
-            } finally {
-                sentences.close();
-            }
-        }
+        final String summary = SearchPassage.prefix(description, SearchPassage.DISPLAY_LIMIT).strip();
+        final String resultPassage = best != null ? best.excerpt(SearchPassage.DISPLAY_LIMIT) :
+                summary.isEmpty() ? SearchPassage.prefix(body, SearchPassage.DISPLAY_LIMIT).strip() : summary;
+        final String passage = body.length() <= 640 || bodyMatch == null ? SearchPassage.prefix(body, 640).strip() : bodyMatch.excerpt(640);
         final Set<String> media = new LinkedHashSet<>();
         final Domain domain = query.filters().domain();
         if (domain == Domain.IMAGE) {
@@ -345,9 +399,9 @@ public final class SolrRetrieval implements SearchExecution.LocalIndex {
             }
         }
         final Object bytes = row.getFirstValue(CollectionSchema.size_i.getSolrFieldName());
-        return new SearchCandidate.Display(snippet.substring(start, Math.min(start + 360, snippet.length())),
+        return new SearchCandidate.Display(summary.isEmpty() ? resultPassage : summary,
                 Objects.toString(row.getFirstValue(CollectionSchema.content_type.getSolrFieldName()), ""),
                 bytes instanceof Number n ? n.longValue() : null, Objects.toString(row.getFirstValue(CollectionSchema.coordinate_p.getSolrFieldName()), ""),
-                facets, List.copyOf(media), passage);
+                facets, List.copyOf(media), passage, resultPassage);
     }
 }

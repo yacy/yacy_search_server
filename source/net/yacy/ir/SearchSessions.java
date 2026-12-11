@@ -27,6 +27,7 @@ import java.util.concurrent.TimeUnit;
 
 /** The search servlet serializes cache lookups, worker admission and changes of index/network under one lock. */
 public final class SearchSessions {
+    private static final int INTERACTIVE_BUDGET_MS = 4000;
     
     public record Session(String handle, SearchExecution.Run run, SearchQuery query, String client, boolean admin, boolean global, long created) { }
 
@@ -48,7 +49,7 @@ public final class SearchSessions {
 
     public Session search(final SearchQuery query, final String client, final boolean admin, final boolean global,
             final boolean allowPeerWork, final long now) {
-        return search(query, client, admin, global, allowPeerWork, now, 4000, this.execution.defaultLimits);
+        return search(query, client, admin, global, allowPeerWork, now, INTERACTIVE_BUDGET_MS, this.execution.defaultLimits);
     }
 
     public Session search(final SearchQuery query, final String client, final boolean admin, final boolean global,
@@ -73,7 +74,7 @@ public final class SearchSessions {
             Session updated = match;
             final boolean combined = match.global() || peers;
             try {
-                final var run = match.run().enrich(combined ? SearchExecution.Scope.COMBINED : scope, budgetMillis, 1000, peers, limits);
+                final var run = match.run().enrich(combined ? SearchExecution.Scope.COMBINED : scope, budgetMillis, SearchExecution.MAX_COLLECTED, peers, limits);
                 if (run != match.run()) {
                     // A cached global run can refresh local copies even while new peer work is rate-limited.
                     final String handle = match.global() == combined ? match.handle() : UUID.randomUUID().toString();
@@ -90,5 +91,16 @@ public final class SearchSessions {
         this.sessions.put(result.handle(), result);
         if (this.sessions.size() > 32) this.sessions.remove(this.sessions.keySet().iterator().next()).run().cancel();
         return result;
+    }
+
+    /** Caller holds the session lock and has checked ownership and admission for new work. */
+    public Session nextPage(final Session session, final long revision, final boolean allowPeers) {
+        final Session latest = this.sessions.get(session.handle());
+        if (latest != session) throw new IllegalArgumentException("Expected the current session");
+        final var run = session.run().nextPage(revision, session.global() && allowPeers, INTERACTIVE_BUDGET_MS);
+        if (run == session.run()) return session;
+        final var updated = new Session(session.handle(), run, session.query(), session.client(), session.admin(), session.global(), session.created());
+        this.sessions.put(updated.handle(), updated);
+        return updated;
     }
 }

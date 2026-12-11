@@ -23,12 +23,15 @@ package net.yacy.ir;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.StringJoiner;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -42,9 +45,11 @@ import net.yacy.ir.SearchQuery.Field;
 public final class SearchCandidate {
     
     static final int MAX_FIELD_CHARS = 128 * 1024;
+    // YaCy uses " / " between snippets and "[..]" at an omission.
+    static final Pattern PASSAGE_BREAK = Pattern.compile("\\s/\\s|\\[\\.{2,}\\]|\\.{2,}|…|\\R");
     private static final Pattern YACY_HASH = Pattern.compile("[A-Za-z0-9_-]{12}");
 
-    public enum Backend { LOCAL_SOLR, REMOTE_DHT }
+    public enum Backend { LOCAL_SOLR, REMOTE_DHT, REMOTE_SOLR }
     public enum Match { UNKNOWN, PRESENT, ABSENT }
 
     /** Local Solr has no peer hash. Remote evidence identifies the responding YaCy peer. */
@@ -53,7 +58,7 @@ public final class SearchCandidate {
 
         public Source {
             Objects.requireNonNull(backend);
-            if (backend == Backend.REMOTE_DHT) {
+            if (backend != Backend.LOCAL_SOLR) {
                 if (peerHash == null || !YACY_HASH.matcher(peerHash).matches()) {
                     throw new IllegalArgumentException("Expected a YaCy peer hash");
                 }
@@ -63,9 +68,9 @@ public final class SearchCandidate {
         }
     }
 
-    /** Stored snippets, navigator values and media links from the same document version as the hit. */
+    /** Display data from the winning document. Keep the short summary, longer feed passage and query-specific result passage. */
     public record Display(String snippet, String mime, Long bytes, String coordinates,
-            Map<String, List<String>> facets, List<String> media, String passage) {
+            Map<String, List<String>> facets, List<String> media, String passage, String resultPassage) {
         public static final Display EMPTY = new Display("", "", null, "", Map.of(), List.of());
 
         public Display(final String snippet, final String mime, final Long bytes, final String coordinates,
@@ -73,7 +78,13 @@ public final class SearchCandidate {
             this(snippet, mime, bytes, coordinates, facets, media, "");
         }
 
+        public Display(final String snippet, final String mime, final Long bytes, final String coordinates,
+                final Map<String, List<String>> facets, final List<String> media, final String passage) {
+            this(snippet, mime, bytes, coordinates, facets, media, passage, snippet);
+        }
+
         public Display {
+            Objects.requireNonNull(resultPassage);
             Objects.requireNonNull(passage);
             Objects.requireNonNull(snippet);
             Objects.requireNonNull(mime);
@@ -98,13 +109,25 @@ public final class SearchCandidate {
             if (url != null && !url.isAbsolute()) throw new IllegalArgumentException("Expected an absolute URL");
             if (bodyLength != null && bodyLength < 0) throw new IllegalArgumentException("Negative body length");
         }
+
+        /** Fallback for an index entry or a peer posting without any displayable text. */
+        public String metadataSummary() {
+            final StringJoiner summary = new StringJoiner(" · ");
+            final List<String> topics = this.display.facets().getOrDefault("topics", List.of());
+            if (!topics.isEmpty()) summary.add(String.join(", ", topics));
+            if (!this.display.mime().isBlank()) summary.add(this.display.mime());
+            if (this.language != null && !this.language.isBlank()) summary.add(this.language);
+            if (this.bodyLength != null && this.bodyLength > 0) summary.add(this.bodyLength + " words");
+            return summary.toString();
+        }
     }
 
     /**
      * Observed occurrences of one term in one field. Count is raw term frequency,
      * or null when unavailable. Positions are zero-based token offsets in that
-     * field, sorted, distinct and possibly partial. One supplied position does
-     * not establish a total count of one.
+     * field, sorted, distinct and possibly partial. Positions from different values must
+     * never be combined. ANY positions, when supplied, belong to one continuous excerpt.
+     * One supplied position does not establish a total count of one.
      */
     public record TermEvidence(Match match, Integer count, List<Integer> positions) {
         public static final TermEvidence UNKNOWN = new TermEvidence(Match.UNKNOWN, null, List.of());
@@ -196,9 +219,10 @@ public final class SearchCandidate {
     }
 
     /**
-     * Count only complete stored fields up to 128 Ki UTF-16 code units. Missing and oversized fields
-     * stay unknown. The first position is sufficient here. Multiple title values contribute to the
-     * count but have separate position spaces, so their positions are omitted.
+     * Count a complete field up to 128 Ki UTF-16 code units. Keep the positions of the tightest
+     * window containing all positive words within a single value. Without such a window, only
+     * a single-valued field has comparable first positions. ANY is a peer excerpt with positive
+     * observations only: its length and counts say nothing about the complete document.
      */
     static void collectEvidence(final SearchQuery query, final Field field, final Collection<?> values,
             final Map<String, EnumMap<Field, TermEvidence>> evidence) {
@@ -210,18 +234,37 @@ public final class SearchCandidate {
         }
         final int[] counts = new int[query.terms().size()];
         final int[] first = new int[counts.length];
+        final int positive = query.positiveTerms().size();
+        final Map<Integer, Integer> window = positive > 1 ? new LinkedHashMap<>(positive, 0.75f, true) : Map.of();
+        final int[] closest = positive > 1 ? new int[counts.length] : null;
+        if (closest != null) Arrays.fill(closest, -1);
+        int bestWidth = Integer.MAX_VALUE;
         for (final Object value : values) {
+            if (positive > 1 && bestWidth > positive - 1) {
+                window.clear();
+                for (final String word : query.positiveTerms()) window.put(query.termOrdinal(word), -1);
+            }
             final Matcher words = SearchQuery.wordMatcher((String) value);
             for (int position = 0; words.find(); position++) {
                 final int term = query.findTermOrdinal(words.group());
                 if (term < 0) continue;
                 if (counts[term] == 0) first[term] = position;
                 counts[term]++;
+                if (positive > 1 && bestWidth > positive - 1 && window.replace(term, position) != null) {
+                    // Access order puts the least recently seen word first. -1 means one is still missing.
+                    final int left = window.entrySet().iterator().next().getValue();
+                    if (left >= 0 && position - left < bestWidth) {
+                        bestWidth = position - left;
+                        window.forEach((ordinal, offset) -> closest[ordinal] = offset);
+                    }
+                }
             }
         }
         for (int i = 0; i < counts.length; i++) {
-            final TermEvidence measured = counts[i] > 0 && values.size() == 1
-                    ? new TermEvidence(Match.PRESENT, counts[i], List.of(first[i])) : TermEvidence.counted(counts[i]);
+            if (field == Field.ANY && counts[i] == 0) continue;
+            final int offset = closest != null && closest[i] >= 0 ? closest[i] : values.size() == 1 ? first[i] : -1;
+            final TermEvidence measured = counts[i] == 0 ? TermEvidence.ABSENT : new TermEvidence(Match.PRESENT,
+                    field == Field.ANY ? null : counts[i], offset < 0 ? List.of() : List.of(offset));
             evidence.computeIfAbsent(query.terms().get(i), word -> new EnumMap<>(Field.class)).put(field, measured);
         }
     }

@@ -95,7 +95,10 @@ body:not(.search-idle) .search-head, .search-idle #filter-types { display: none;
 #filter-language { margin-top: 8px; }
 #advanced p, #about p { margin-top: 9px; font-size: 12px; }
 #locations, #active-filters { display: flex; flex-wrap: wrap; gap: 4px 8px; }
-#active-filters .btn { border-radius: 12px; padding-inline: 8px; text-decoration: none; white-space: normal; }
+#active-filters { align-items: baseline; font-size: 12px; }
+.active-filter-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; max-width: 100%; }
+.active-filter-group .btn { border-radius: 12px; padding-inline: 8px; text-decoration: none; white-space: normal; }
+#active-filters strong, #active-filters .btn { max-width: 100%; overflow-wrap: anywhere; }
 .chart { display: flex; align-items: end; gap: 2px; height: 65px; }
 .chart a { flex: 1; max-width: 30px; background-color: currentColor; }
 @media (min-width: 768px) {
@@ -118,12 +121,20 @@ body:not(.search-idle) .search-head, .search-idle #filter-types { display: none;
 #feedback:not(:empty), #active-filters:not(:empty), #locations:not(:empty), #player-tools:not([hidden]) { margin-block: 8px; }
 #resultscontainer { display: flow-root; }
 .searchresults { min-width: 0; overflow-wrap: anywhere; }
-div.searchresults + div.searchresults { padding-top: .5em; }
-.searchresults .url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.searchresults .url, .searchresults .snippet { font-size: 12px; }
+:not(.document-results) > div.searchresults + div.searchresults { padding-top: .5em; }
+:not(.document-results) > .searchresults .url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:not(.document-results) > .searchresults .url,
+:not(.document-results) > .searchresults .snippet { font-size: 12px; }
 .searchresults .snippet { max-width: 140ch; }
 .searchresults .tags { margin-block: 4px; }
 .urlinfo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 2px 2px 2px 22px; font-size: 12px; }
+
+/* Keep the classic font sizes and row spacing. Its left inset is the space reserved for a favicon. */
+.document-results > .searchresults > .linktitle,
+.document-results > .searchresults > p { padding-left: 0; }
+.document-results .linktitle { line-height: 1.25; }
+.document-results .url, .document-results .snippet { max-inline-size: 100ch; line-height: 1.4; }
+.document-results .urlinfo { margin-left: 2px; line-height: 1.4; }
 .result-source::before { content: ""; width: 6px; height: 6px; margin: 0 4px 1px 0; background: #5cb85c; }
 .result-source.from-peer::before { background: #5bc0de; }
 .tool-list { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 5px 0; }
@@ -154,18 +165,17 @@ div.searchresults + div.searchresults { padding-top: .5em; }
 }
 .image-results > .searchresults { grid-column: 1 / -1; align-self: start; width: 100%; }
 #resultscontainer.grouped-images, #resultscontainer.image-results:not(:has(.gallery-tile)) { display: block; }
-.image-strip {
-    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin;
-    margin-inline: 22px 2px;
-}
-.image-strip:has(.gallery-tile:not([hidden])) { margin-block: 7px 4px; }
-.image-strip .gallery-tile {
-    flex: 0 0 clamp(116px, 15vw, 164px); aspect-ratio: 3 / 2;
+.image-page-count { display: block; font-size: 12px; }
+.image-page-thumbnails, .image-page-count { margin-inline: 22px 2px; }
+.image-page-thumbnails { display: flex; flex-wrap: wrap; gap: 6px; }
+.image-page-thumbnails:has(.gallery-tile:not([hidden])) { margin-block: 5px 6px; }
+.image-page-thumbnails .gallery-tile {
+    flex: 0 0 min(100%, clamp(128px, 16vw, 192px)); aspect-ratio: 3 / 2;
     border: 1px solid var(--rule); border-radius: 4px; background: transparent; color: inherit;
 }
-.image-strip .thumblink { color: inherit; }
-.image-strip .thumblink img { object-fit: contain; }
-.image-strip .gallery-tile figcaption { display: none; }
+.image-page-thumbnails .thumblink { color: inherit; }
+.image-page-thumbnails .thumblink img { object-fit: contain; }
+.image-page-thumbnails .gallery-tile figcaption { display: none; }
 .gallery-tile {
     position: relative; min-width: 0; margin: 0; overflow: hidden; isolation: isolate;
     width: auto; height: auto; float: none; /* Mosaic and Grid size the classic thumbcontainer. */
@@ -192,6 +202,9 @@ div.searchresults + div.searchresults { padding-top: .5em; }
 .image-results:not(.compact-gallery) > :nth-child(1 of .gallery-tile:not([hidden])) strong { font-size: clamp(19px, 2vw, 28px); }
 .image-results:not(.compact-gallery) > :nth-child(1 of .gallery-tile:not([hidden])) figcaption { padding: 34px 16px 14px; }
 #resultscontainer.image-results.compact-gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 1fr)); grid-auto-rows: minmax(132px, auto); gap: 6px; }
+.compact-gallery > .gallery-tile .thumblink { bottom: 38px; height: auto; }
+.compact-gallery > .gallery-tile img { object-fit: contain; }
+.compact-gallery > .gallery-tile figcaption { height: 38px; padding: 3px 8px 4px; background: #222; }
 @media (min-width: 930px) {
     #resultscontainer.image-results:not(.compact-gallery) { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(clamp(142px, 14vw, 210px), auto); }
 }
@@ -218,7 +231,12 @@ div.searchresults + div.searchresults { padding-top: .5em; }
 #preview-prev, #preview-next { position: absolute; top: 50%; transform: translateY(-50%); }
 #preview-prev { left: 10px; }
 #preview-next { right: 10px; }
+.preview-footer, .preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .preview-footer { justify-content: space-between; font-size: 13px; }
+.preview-image-info { min-width: 0; }
+.preview-actions { max-width: 100%; }
+#preview-jump { width: auto; max-width: min(230px, 60vw); }
+#preview-zoom[aria-pressed=true] { font-weight: bold; }
 #preview-host { overflow-wrap: anywhere; }
 #preview-size { margin-left: 8px; white-space: nowrap; }
 #preview-original { flex: none; }
@@ -251,7 +269,7 @@ div.searchresults + div.searchresults { padding-top: .5em; }
     #source-report { order: 1; flex-basis: 100%; }
     div.searchresults p, h4.linktitle { padding-left: 0; }
     .urlinfo { margin-left: 2px; }
-    .image-strip { margin-inline-start: 2px; }
+    .image-page-thumbnails, .image-page-count { margin-inline-start: 2px; }
     #preview { max-width: 100vw; width: 100vw; border-radius: 8px; }
     .media-results td, .media-results th { padding: 5px; }
 }

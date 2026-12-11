@@ -42,7 +42,7 @@ import net.yacy.ir.DHTRetrieval.Request;
 import net.yacy.ir.SearchRanker.RankedHit;
 
 /**
- * Executes authorized searches against embedded Solr and the remote DHT. Share one instance
+ * Executes authorized searches against embedded Solr, the remote DHT and peer Solr. Share one instance
  * across callers. It owns its workers, while the caller owns the connectors and their lifetime.
  * Start a run, read or wait for a ranked snapshot, and cancel the run when the reader leaves.
  * <pre>{@code
@@ -53,6 +53,7 @@ import net.yacy.ir.SearchRanker.RankedHit;
  * }</pre>
  */
 public final class SearchExecution implements AutoCloseable {
+    public static final int MAX_COLLECTED = 1000;
     @FunctionalInterface
     public interface LocalSource {
         SolrRetrieval.Result search(SearchQuery query, int rows, int timeAllowedMillis) throws IOException;
@@ -63,23 +64,39 @@ public final class SearchExecution implements AutoCloseable {
         SolrRetrieval.Result matchHashes(SearchQuery query, Set<String> hashes, int timeAllowedMillis) throws IOException;
     }
 
+    public interface PagedLocalIndex extends LocalIndex {
+        SolrRetrieval.Result search(SearchQuery query, int offset, int rows, int timeAllowedMillis) throws IOException;
+    }
+
     /** Plan for the current network and fetch each routed job using the existing remote search protocol. */
     public interface PeerSource {
         List<Request> plan(SearchQuery query, Phase phase, int maxRequests, List<Reply> primaryReplies);
+        /** Additional eligible routes can be retained for later pages. Planning does no peer I/O. */
+        default List<Request> primaryCandidates(final SearchQuery query, final int waveSize) {
+            return plan(query, Phase.PRIMARY, waveSize, List.of());
+        }
         Reply fetch(Request request, int rows, int timeAllowedMillis) throws IOException;
     }
 
     public enum Scope { LOCAL, DHT, COMBINED }
     public enum State { RUNNING, FINISHED, TIMED_OUT, CANCELLED }
-    public enum Stage { SOLR, SOLR_REFRESH, ROUTING, PRIMARY, ABSTRACT_ROUTING, ABSTRACT, FOLLOW_UP_ROUTING, SECONDARY;
+    public enum Stage { SOLR, SOLR_REFRESH, ROUTING, PRIMARY, ABSTRACT_ROUTING, ABSTRACT, FOLLOW_UP_ROUTING, SECONDARY,
+        REMOTE_SOLR_ROUTING, REMOTE_SOLR;
         boolean local() { return this == SOLR || this == SOLR_REFRESH; }
     }
     public enum Outcome { COMPLETE, LIMITED, TIMED_OUT, UNSUPPORTED, FAILED, CANCELLED }
 
     /** Fixed shortlist quotas per run. Set secondaryRequests to zero for primary-only DHT searches. */
-    public record Limits(int solrRows, int peerRows, int primaryRequests, int abstractRequests, int secondaryRequests) {
+    public record Limits(int solrRows, int peerRows, int primaryRequests, int abstractRequests, int secondaryRequests,
+            int remoteSolrRequests) {
+        public Limits(final int solrRows, final int peerRows, final int primaryRequests, final int abstractRequests,
+                final int secondaryRequests) {
+            this(solrRows, peerRows, primaryRequests, abstractRequests, secondaryRequests, 0);
+        }
+
         public Limits {
-            if (solrRows < 0 || peerRows < 1 || primaryRequests < 1 || abstractRequests < 0 || secondaryRequests < 0) {
+            if (solrRows < 0 || peerRows < 1 || primaryRequests < 1 || abstractRequests < 0 || secondaryRequests < 0
+                    || remoteSolrRequests < 0) {
                 throw new IllegalArgumentException("Invalid search limits");
             }
         }
@@ -93,11 +110,18 @@ public final class SearchExecution implements AutoCloseable {
 
     /** An immutable view. Pending peers have queued or executing requests and may already have a report from another
      * request. FINISHED means all scheduled work settled, including source failures. */
-    public record Snapshot(long revision, State state, List<RankedHit> hits, List<Report> reports, List<String> pendingPeers) {
+    public record Snapshot(long revision, State state, List<RankedHit> hits, List<Report> reports, List<String> pendingPeers,
+            int solrOffset, boolean moreSolr, int remainingPrimary) {
         public Snapshot {
             hits = List.copyOf(hits);
             reports = List.copyOf(reports);
             pendingPeers = List.copyOf(pendingPeers);
+        }
+        public Snapshot(final long revision, final State state, final List<RankedHit> hits, final List<Report> reports, final List<String> pendingPeers) {
+            this(revision, state, hits, reports, pendingPeers, 0, false, 0);
+        }
+        public boolean hasMore() {
+            return state != State.RUNNING && state != State.CANCELLED && hits.size() < MAX_COLLECTED && (moreSolr || remainingPrimary > 0);
         }
         public Snapshot(final long revision, final State state, final List<RankedHit> hits, final List<Report> reports) {
             this(revision, state, hits, reports, List.of());
@@ -115,19 +139,22 @@ public final class SearchExecution implements AutoCloseable {
     /** Mutated under the run lock. Keep registration order for reporting and DHT intersections. */
     private static final class Job<T> {
         final Stage stage;
-        final Request request;
+        final String peerHash;
+        final List<String> terms;
         FutureTask<Void> future;
         Report report;
         T result;
 
-        Job(final Stage stage, final Request request) {
+        Job(final Stage stage, final String peerHash, final List<String> terms) {
             this.stage = stage;
-            this.request = request;
+            this.peerHash = peerHash;
+            this.terms = terms;
         }
     }
 
     private final LocalSource solr;
     private final PeerSource dht;
+    private final RemoteSolrRetrieval remoteSolr;
     final Limits defaultLimits;
     private final int maxRuns;
     private final Set<Run> active = new HashSet<>();
@@ -144,16 +171,22 @@ public final class SearchExecution implements AutoCloseable {
      */
     public SearchExecution(final LocalSource solr, final PeerSource dht, final Limits limits,
             final int maxRuns, final int workersPerSource) {
+        this(solr, dht, null, limits, maxRuns, workersPerSource);
+    }
+
+    public SearchExecution(final LocalSource solr, final PeerSource dht, final RemoteSolrRetrieval remoteSolr, final Limits limits,
+            final int maxRuns, final int workersPerSource) {
         this.solr = solr;
         this.dht = dht;
+        this.remoteSolr = remoteSolr;
         this.defaultLimits = Objects.requireNonNull(limits);
         if (maxRuns < 1 || workersPerSource < 1) throw new IllegalArgumentException("Expected positive worker and run limits");
         this.maxRuns = maxRuns;
-        final long slots = 3L + limits.primaryRequests() + limits.abstractRequests() + limits.secondaryRequests();
+        final long slots = 4L + limits.primaryRequests() + limits.abstractRequests() + limits.secondaryRequests() + limits.remoteSolrRequests();
         final int queueSize = Math.toIntExact(Math.multiplyExact(slots, maxRuns));
         this.coordinators = pool(maxRuns, maxRuns, "YaCy IR coordinator");
         this.solrWorkers = pool(Math.min(maxRuns, workersPerSource), maxRuns, "YaCy IR Solr");
-        this.peerWorkers = pool(workersPerSource, queueSize, "YaCy IR DHT");
+        this.peerWorkers = pool(workersPerSource, queueSize, "YaCy IR peers");
     }
 
     private static ThreadPoolExecutor pool(final int threads, final int queueSize, final String name) {
@@ -188,7 +221,7 @@ public final class SearchExecution implements AutoCloseable {
         final long start = System.nanoTime();
         final SearchRanker ranker = weights == null ? new SearchRanker(query) : new SearchRanker(query, weights);
         return schedule(new Run(query, scope, ranker, limits, start, budgetMillis, null, null, Set.of(),
-                scope != Scope.DHT, scope != Scope.LOCAL));
+                scope != Scope.DHT, scope != Scope.LOCAL, false));
     }
 
     private synchronized Run schedule(final Run run) {
@@ -214,11 +247,16 @@ public final class SearchExecution implements AutoCloseable {
         private final Report previousSolr;
         private final Set<String> refreshHashes;
         private final boolean searchLocal, searchPeers;
+        private final boolean nextPage;
+        private final int localStart, localRows;
+        private int nextLocal;
+        private boolean moreLocal;
+        private List<Request> unasked;
         private Runnable coordinator;
 
         private Run(final SearchQuery query, final Scope scope, final SearchRanker ranker, final Limits limits, final long start,
-                final int millis, final Snapshot previous, final Report previousSolr, final Set<String> refreshHashes,
-                final boolean searchLocal, final boolean searchPeers) {
+                final int millis, final Run previous, final Report previousSolr, final Set<String> refreshHashes,
+                final boolean searchLocal, final boolean searchPeers, final boolean nextPage) {
             this.query = query;
             this.scope = scope;
             this.ranker = ranker;
@@ -226,8 +264,15 @@ public final class SearchExecution implements AutoCloseable {
             this.start = start;
             this.budget = TimeUnit.MILLISECONDS.toNanos(millis - Math.min(50, millis / 10));
             this.deadline = this.start + this.budget;
-            this.previousHits = previous == null ? List.of() : previous.hits();
-            this.revision = previous == null ? 0 : previous.revision() + 1;
+            final Snapshot snapshot = previous == null ? null : previous.snapshot();
+            this.previousHits = snapshot == null ? List.of() : snapshot.hits();
+            this.revision = snapshot == null ? 0 : snapshot.revision() + 1;
+            this.nextPage = nextPage;
+            this.localStart = snapshot == null ? 0 : snapshot.solrOffset();
+            this.nextLocal = this.localStart;
+            this.localRows = nextPage ? limits.solrRows() : Math.max(0, limits.solrRows() - this.localStart);
+            this.moreLocal = snapshot != null && snapshot.moreSolr();
+            this.unasked = previous == null ? List.of() : previous.unasked;
             this.previousSolr = previousSolr;
             this.refreshHashes = refreshHashes;
             this.searchLocal = searchLocal;
@@ -255,30 +300,64 @@ public final class SearchExecution implements AutoCloseable {
             }
             Report local = null;
             for (final Report report : previous.reports()) {
-                if (report.stage() == Stage.SOLR && (report.outcome() == Outcome.COMPLETE || (report.outcome() == Outcome.LIMITED
-                        && (long) report.admitted() + report.skipped() >= requestedLimits.solrRows()))) local = report;
+                if (report.stage() != Stage.SOLR) continue;
+                final boolean enough = solr instanceof PagedLocalIndex ? this.nextLocal >= requestedLimits.solrRows()
+                        : report.outcome() == Outcome.LIMITED && (long) report.admitted() + report.skipped() >= requestedLimits.solrRows();
+                if (report.outcome() == Outcome.COMPLETE || enough) local = report;
             }
             final boolean searchLocal = collect && requestedScope != Scope.DHT && local == null;
             final boolean searchPeers = collect && allowPeers && requestedScope != Scope.LOCAL;
             if (!searchLocal && !searchPeers && remoteOnly.isEmpty()) return this;
             return schedule(new Run(this.query, requestedScope, this.ranker, requestedLimits, System.nanoTime(), budgetMillis,
-                    previous, local, remoteOnly, searchLocal, searchPeers));
+                    this, local, remoteOnly, searchLocal, searchPeers, false));
+        }
+
+        synchronized Run nextPage(final long revision, final boolean allowPeers, final int budgetMillis) {
+            final Snapshot current = snapshot();
+            if (current.revision() != revision || !current.hasMore()) return this;
+            final boolean peers = allowPeers && !this.unasked.isEmpty();
+            if (!this.moreLocal && !peers) return this;
+            final Report local = this.moreLocal ? null : current.reports().stream().filter(r -> r.stage() == Stage.SOLR).findFirst().orElse(null);
+            return schedule(new Run(this.query, this.scope, this.ranker, defaultLimits, System.nanoTime(), budgetMillis,
+                    this, local, Set.of(), this.moreLocal, peers, true));
         }
 
         private void execute() {
             try {
                 final Job<SolrRetrieval.Result> local = !this.searchLocal ? null : submit(Stage.SOLR, null, this.deadline,
-                        ms -> solr.search(query, limits.solrRows(), ms), r -> new Batch(r.candidates(),
-                                r.partial() || r.totalMatches() > r.candidates().size() + (long) r.skippedRows()
+                        ms -> solr instanceof PagedLocalIndex index ? index.search(query, localStart, localRows, ms) : solr.search(query, localRows, ms),
+                        r -> new Batch(r.candidates(), r.partial() || r.totalMatches() > localStart + (long) r.candidates().size() + r.skippedRows()
+                                || (!r.exactTotal() && localRows > 0 && r.candidates().size() + r.skippedRows() == localRows)
                                         ? Outcome.LIMITED : Outcome.COMPLETE, r.totalMatches(), r.exactTotal(), r.skippedRows()));
                 final Job<SolrRetrieval.Result> refresh = this.refreshHashes.isEmpty() ? null : submit(Stage.SOLR_REFRESH, null, this.deadline,
                         ms -> ((LocalIndex) solr).matchHashes(query, this.refreshHashes, ms),
                         r -> new Batch(r.candidates(), r.partial() ? Outcome.TIMED_OUT : Outcome.COMPLETE,
                                 r.totalMatches(), r.exactTotal(), r.skippedRows()));
                 if (this.searchPeers) {
+                    final List<Job<SolrRetrieval.Result>> extra = new ArrayList<>();
                     final List<Request> routes = plan(Stage.ROUTING, this.deadline, limits.primaryRequests(),
-                            ms -> dht.plan(query, Phase.PRIMARY, limits.primaryRequests(), List.of()));
-                    if (routes != null) {
+                            ms -> nextPage ? unasked : dht.primaryCandidates(query, limits.primaryRequests()));
+                    final int dhtCount = routes == null ? 0 : routes.size();
+                    int partitions = dhtCount;
+                    if (!nextPage && scope == Scope.COMBINED && remoteSolr != null && limits.remoteSolrRequests() > 0) {
+                        final Set<String> omit = new HashSet<>();
+                        if (routes != null) for (final Request route : routes) omit.add(route.peerHash());
+                        final var planning = submit(Stage.REMOTE_SOLR_ROUTING, null, this.deadline,
+                                ms -> remoteSolr.plan(query, omit, limits.remoteSolrRequests()), targets -> PLANNED);
+                        awaitJobs(List.of(planning), this.deadline);
+                        if (planning.result != null) {
+                            final int total = dhtCount + planning.result.size();
+                            partitions = total;
+                            for (final var target : planning.result) {
+                                extra.add(submit(Stage.REMOTE_SOLR, target.peerHash(), query.positiveTerms(), this.deadline,
+                                        ms -> remoteSolr.fetch(query, target, limits.peerRows(), ms, total),
+                                        r -> new Batch(r.candidates(), r.partial() ? Outcome.TIMED_OUT :
+                                                r.totalMatches() > (long) r.candidates().size() + r.skippedRows() ? Outcome.LIMITED : Outcome.COMPLETE,
+                                                r.totalMatches(), r.exactTotal(), r.skippedRows())));
+                            }
+                        }
+                    }
+                    if (dhtCount > 0) {
                         final boolean secondary = limits.secondaryRequests() > 0 && query.positiveTerms().size() > 1
                                 && DHTRetrieval.branches(query).stream().anyMatch(b -> b.words().size() > 1);
                         final boolean abstracts = limits.abstractRequests() > 0;
@@ -286,7 +365,8 @@ public final class SearchExecution implements AutoCloseable {
                         // reserve the final quarter for metadata and a quarter for missing term abstracts.
                         final long abstractEnd = this.start + this.budget * 3 / 4;
                         final long primaryEnd = !secondary ? this.deadline : abstracts ? this.start + this.budget / 2 : abstractEnd;
-                        final List<Reply> replies = fetchWave(routes, primaryEnd);
+                        final int total = partitions;
+                        final List<Reply> replies = fetchWave(routes.stream().map(r -> r.forWave(total)).toList(), primaryEnd);
                         if (secondary && abstracts && running()) {
                             final List<Request> discovery = plan(Stage.ABSTRACT_ROUTING, abstractEnd, limits.abstractRequests(), ms -> {
                                 final List<Request> planned = dht.plan(query, Phase.ABSTRACT, limits.abstractRequests(), List.copyOf(replies));
@@ -303,6 +383,7 @@ public final class SearchExecution implements AutoCloseable {
                             if (follow != null) fetchWave(follow, this.deadline);
                         }
                     }
+                    awaitJobs(extra, this.deadline);
                 }
                 if (local != null) awaitJobs(List.of(local), this.deadline);
                 if (refresh != null) awaitJobs(List.of(refresh), this.deadline);
@@ -325,7 +406,15 @@ public final class SearchExecution implements AutoCloseable {
                     ? PLANNED : new Batch(List.of(), Outcome.LIMITED, -1, false, 0));
             awaitJobs(List.of(job), cutoff);
             final List<Request> routes = job.result;
-            return routes == null ? null : routes.subList(0, Math.min(routes.size(), maxRequests));
+            if (routes == null) return null;
+            final int count = Math.min(routes.size(), maxRequests);
+            if (stage == Stage.ROUTING) {
+                synchronized (this) {
+                    if (!running()) return null;
+                    this.unasked = List.copyOf(routes.subList(count, routes.size()));
+                }
+            }
+            return routes.subList(0, count);
         }
 
         private List<Reply> fetchWave(final List<Request> routes, final long cutoff) throws InterruptedException {
@@ -347,9 +436,15 @@ public final class SearchExecution implements AutoCloseable {
             return replies;
         }
 
-        private synchronized <T> Job<T> submit(final Stage stage, final Request request, final long cutoff,
+        private <T> Job<T> submit(final Stage stage, final Request request, final long cutoff,
                 final Work<T> work, final Function<T, Batch> decode) {
-            final Job<T> job = new Job<>(stage, request);
+            return submit(stage, request == null ? null : request.peerHash(), request == null ? List.of() : request.terms(),
+                    cutoff, work, decode);
+        }
+
+        private synchronized <T> Job<T> submit(final Stage stage, final String peerHash, final List<String> terms, final long cutoff,
+                final Work<T> work, final Function<T, Batch> decode) {
+            final Job<T> job = new Job<>(stage, peerHash, terms);
             if (!running()) return job;
             this.jobs.add(job);
             if (System.nanoTime() - cutoff >= 0) {
@@ -370,7 +465,7 @@ public final class SearchExecution implements AutoCloseable {
                             } else {
                                 job.result = value;
                                 final int limit = switch (stage) {
-                                    case SOLR -> limits.solrRows();
+                                    case SOLR -> localRows;
                                     case SOLR_REFRESH -> this.refreshHashes.size();
                                     default -> limits.peerRows();
                                 };
@@ -378,6 +473,11 @@ public final class SearchExecution implements AutoCloseable {
                                 this.candidates.addAll(batch.candidates().subList(0, count));
                                 final Outcome outcome = count < batch.candidates().size() && batch.outcome() == Outcome.COMPLETE
                                         ? Outcome.LIMITED : batch.outcome();
+                                if (stage == Stage.SOLR && solr instanceof PagedLocalIndex && value instanceof SolrRetrieval.Result page) {
+                                    // A timed-out Solr response need not be a prefix of the complete result set.
+                                    if (!page.partial()) this.nextLocal = localStart + count + page.skippedRows();
+                                    this.moreLocal = outcome == Outcome.LIMITED && defaultLimits.solrRows() > 0;
+                                }
                                 record(job, outcome, count, batch.matches(), batch.exact(), batch.skipped(), null);
                             }
                         }
@@ -391,7 +491,7 @@ public final class SearchExecution implements AutoCloseable {
                     }
                 }, null);
                 (stage.local() ? solrWorkers : peerWorkers).execute(job.future);
-                if (request != null) {
+                if (peerHash != null) {
                     this.revision++;
                     notifyAll();
                 }
@@ -418,8 +518,7 @@ public final class SearchExecution implements AutoCloseable {
         // finish its I/O, but cannot admit a late batch or overwrite its terminal report.
         private void record(final Job<?> job, final Outcome outcome, final int admitted, final long matches,
                 final boolean exact, final int skipped, final String detail) {
-            job.report = new Report(job.stage, job.request == null ? null : job.request.peerHash(),
-                    job.request == null ? List.of() : job.request.terms(), outcome, admitted, matches, exact, skipped, detail);
+            job.report = new Report(job.stage, job.peerHash, job.terms, outcome, admitted, matches, exact, skipped, detail);
             this.revision++;
             notifyAll();
         }
@@ -463,6 +562,8 @@ public final class SearchExecution implements AutoCloseable {
             final List<Report> reports = new ArrayList<>();
             final Set<String> pendingPeers = new LinkedHashSet<>();
             final State captured;
+            final int offset, remaining;
+            final boolean more;
             final long version;
             synchronized (this) {
                 running();
@@ -473,12 +574,15 @@ public final class SearchExecution implements AutoCloseable {
                 if (this.previousSolr != null) reports.add(this.previousSolr);
                 for (final Job<?> job : this.jobs) {
                     if (job.report != null) reports.add(job.report);
-                    else if (job.request != null) pendingPeers.add(job.request.peerHash());
+                    else if (job.peerHash != null) pendingPeers.add(job.peerHash);
                 }
                 captured = this.state;
+                offset = this.nextLocal;
+                remaining = this.unasked.size();
+                more = this.moreLocal;
             }
             final Snapshot result = new Snapshot(version, captured, rows.isEmpty() ? previous : this.ranker.rank(previous, rows),
-                    reports, List.copyOf(pendingPeers));
+                    reports, List.copyOf(pendingPeers), offset, more, remaining);
             synchronized (this) {
                 if (version == this.revision) {
                     this.cached = result;

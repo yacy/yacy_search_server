@@ -46,18 +46,23 @@ public final class SearchQuery {
     public enum Domain { ALL, TEXT, IMAGE, AUDIO, VIDEO, APP }
 
     // Same word boundaries and lowercase convention as ir/mediawiki/markdown_to_term_frequency.py.
-    private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*");
+    static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*");
     private static final Pattern ITEM = Pattern.compile("\\s+|(?<sign>[+?-]?+)"
             + "(?:(?<field>[a-zA-Z][a-zA-Z0-9_-]*):)?+"
             + "(?:\"(?<phrase>[^\"]*)\"|(?<word>[^\\s\"]+))(?=\\s|\\z)", Pattern.UNICODE_CHARACTER_CLASS);
 
     /** A single word or an ordered, adjacent phrase. Exclusion applies to the entire clause. */
-    public record Clause(Occurrence occurrence, Field field, List<String> words) {
+    public record Clause(Occurrence occurrence, Field field, List<String> words, boolean phrase) {
+        public Clause(final Occurrence occurrence, final Field field, final List<String> words) {
+            this(occurrence, field, words, words.size() > 1);
+        }
+
         public Clause {
             Objects.requireNonNull(occurrence);
             Objects.requireNonNull(field);
             words = List.copyOf(words);
             if (words.isEmpty()) throw new IllegalArgumentException("Empty clause");
+            if (!phrase && words.size() > 1) throw new IllegalArgumentException("Multiple words require a phrase");
             for (final String word : words) {
                 if (!WORD.matcher(word).matches() || !word.equals(word.toLowerCase(Locale.ROOT))) {
                     throw new IllegalArgumentException("Expected a normalized word: " + word);
@@ -66,9 +71,15 @@ public final class SearchQuery {
         }
     }
 
-    /** Optional site host and explicit document language. A null value means unrestricted. */
-    public record Filters(String site, String language, Domain domain, boolean strict, String collection, boolean indexOnly) {
+    /** A null site, language, collection or filename extension leaves that attribute unrestricted. */
+    public record Filters(String site, String language, Domain domain, boolean strict, String collection,
+            boolean indexOnly, String filetype) {
         public static final Filters NONE = new Filters(null, null);
+
+        public Filters(final String site, final String language, final Domain domain, final boolean strict,
+                final String collection, final boolean indexOnly) {
+            this(site, language, domain, strict, collection, indexOnly, null);
+        }
 
         public Filters(final String site, final String language, final Domain domain, final boolean strict, final String collection) {
             this(site, language, domain, strict, collection, false);
@@ -86,7 +97,8 @@ public final class SearchQuery {
             Objects.requireNonNull(domain);
             if (site != null) {
                 site = IDN.toASCII(site, IDN.USE_STD3_ASCII_RULES).toLowerCase(Locale.ROOT);
-                if (site.isEmpty() || site.equals(".")) throw new IllegalArgumentException("Empty site host");
+                if (site.endsWith(".")) site = site.substring(0, site.length() - 1);
+                if (site.isEmpty()) throw new IllegalArgumentException("Empty site host");
             }
             if (language != null) {
                 if (language.isBlank()) throw new IllegalArgumentException("Empty language tag");
@@ -96,6 +108,16 @@ public final class SearchQuery {
                     throw new IllegalArgumentException("Invalid language tag: " + language, e);
                 }
             }
+            if (filetype != null) {
+                if (filetype.startsWith(".")) filetype = filetype.substring(1);
+                if (!filetype.matches("[a-zA-Z0-9]+")) throw new IllegalArgumentException("Expected a filename extension after filetype:");
+                filetype = filetype.toLowerCase(Locale.ROOT);
+            }
+        }
+
+        /** The other spelling included by YaCy's site restriction. Only meaningful with a site filter. */
+        String siteAlias() {
+            return site.startsWith("www.") ? site.substring(4) : "www." + site;
         }
     }
 
@@ -127,7 +149,7 @@ public final class SearchQuery {
     /**
      * Parses plain words (required by default), quoted phrases, +required,
      * ?optional and -excluded clauses. A title:, body: or url: prefix scopes a
-     * word or phrase. site:host and /language/tag are explicit filters.
+     * word or phrase. site:host, /language/tag and filetype:ext are explicit filters.
      * Unsupported field names and malformed clauses are rejected. This small
      * grammar is independent of the backend query languages.
      */
@@ -136,6 +158,7 @@ public final class SearchQuery {
         final List<Clause> clauses = new ArrayList<>();
         String site = null;
         String language = null;
+        String filetype = null;
         int offset = 0;
         while (offset < text.length()) {
             item.region(offset, text.length());
@@ -156,7 +179,12 @@ public final class SearchQuery {
                 site = word;
                 continue;
             }
-            if (fieldName == null && word != null && word.startsWith("/language/")) {
+            if ("filetype".equalsIgnoreCase(fieldName)) {
+                if (filetype != null || !sign.isEmpty() || word == null) throw new IllegalArgumentException("Invalid filetype filter");
+                filetype = word;
+                continue;
+            }
+            if (fieldName == null && word != null && word.regionMatches(true, 0, "/language/", 0, "/language/".length())) {
                 if (language != null || !sign.isEmpty()) throw new IllegalArgumentException("Invalid language filter");
                 language = word.substring("/language/".length());
                 continue;
@@ -170,12 +198,12 @@ public final class SearchQuery {
             final List<String> words = tokenize(phrase == null ? word : phrase);
             if (words.isEmpty()) throw new IllegalArgumentException("Expected a word at offset " + item.start());
             if (phrase != null) {
-                clauses.add(new Clause(occurrence, field, words));
+                clauses.add(new Clause(occurrence, field, words, true));
             } else {
                 for (final String token : words) clauses.add(new Clause(occurrence, field, List.of(token)));
             }
         }
-        return new SearchQuery(text, clauses, new Filters(site, language));
+        return new SearchQuery(text, clauses, new Filters(site, language, Domain.ALL, false, null, false, filetype));
     }
 
     /** Yields lowercase dictionary keys in order, retaining accents and repeated words. */

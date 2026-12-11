@@ -12,10 +12,10 @@
   <link rel="stylesheet" href="../env/bootstrap-base.css">
   <link rel="stylesheet" href="../env/base.css">
   <link rel="stylesheet" media="screen" href="../env/style.css">
-  <link rel="stylesheet" href="search-ui.css?v=13">
+  <link rel="stylesheet" href="search-ui.css?v=17">
   <script defer src="../env/bootstrap/js/jquery.min.js"></script>
   <script defer src="../env/bootstrap/js/bootstrap.min.js"></script>
-  <script defer src="search-ui.js?v=15"></script>
+  <script defer src="search-ui.js?v=23"></script>
 </head>
 <body id="yacysearch" class="search-idle" data-settings="#[settings]#">
 <a class="sr-only sr-only-focusable" href="#search">Skip to search</a>
@@ -164,7 +164,7 @@
       </div>
       <noscript><p>Enable JavaScript to use this search page, or open <a href="../yacysearch.html">classic search</a>.</p></noscript>
       <div id="feedback" role="status"></div>
-      <div id="active-filters" aria-label="Active filters"></div>
+      <div id="active-filters" role="group" aria-label="Active filters" hidden></div>
       <div id="player-tools" class="btn-group btn-group-xs" hidden>
         <button id="play-all" type="button" class="btn btn-default">Play all</button>
         <button id="stop-all" type="button" class="btn btn-default">Stop all</button>
@@ -193,8 +193,13 @@
     <button type="button" class="btn btn-default" id="preview-next" aria-label="Next image" aria-keyshortcuts="ArrowRight ArrowDown PageDown Space"><span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span></button>
   </div>
   <div class="preview-footer">
-    <div><span id="preview-host"></span> <span id="preview-size"></span></div>
-    <a id="preview-original" target="_blank" rel="noopener noreferrer">Open original ↗</a>
+    <div class="preview-image-info"><span id="preview-host"></span> <span id="preview-size" aria-live="polite"></span></div>
+    <div class="preview-actions">
+      <select id="preview-jump" class="form-control input-sm" hidden></select>
+      <button id="preview-zoom" type="button" class="btn btn-default btn-sm" aria-pressed="false" aria-keyshortcuts="F"></button>
+      <a id="preview-source" target="_blank" rel="noopener noreferrer" hidden></a>
+      <a id="preview-original" target="_blank" rel="noopener noreferrer">Open original ↗</a>
+    </div>
   </div>
   <details id="preview-details"><summary>Source page</summary><div id="preview-document"></div></details>
 </dialog>

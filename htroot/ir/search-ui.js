@@ -9,8 +9,12 @@ function facetValues(hit) {
     if (url) {
         values.set("hosts", new Set([url.hostname]));
         values.set("protocol", new Set([url.protocol.slice(0, -1)]));
-        const ext = url.pathname.match(/\.([a-z\d]{1,12})$/i);
-        if (ext) values.set("filetype", new Set([ext[1].toLowerCase()]));
+        const filename = url.pathname.slice(url.pathname.lastIndexOf("/") + 1);
+        const dot = filename.lastIndexOf(".");
+        if (dot >= 0) {
+            const ext = filename.slice(dot + 1).split(";", 1)[0].toLowerCase();
+            if (/^[a-z\d]+$/.test(ext)) values.set("filetype", new Set([ext]));
+        }
         const namespace = url.pathname.match(/\/([^/:]+):[^/]+$/);
         if (namespace) values.set("namespace", new Set([namespace[1]]));
     }
@@ -51,11 +55,14 @@ function collectView(hits, selections, order) {
             for (const label of labels) group.set(label, (group.get(label) || 0) + 1);
         }
     }
-    if (order === "date")
-        rows.sort(
-            (a, b) =>
-                (b.modified || "").localeCompare(a.modified || "") || b.score - a.score || a.id.localeCompare(b.id)
-        );
+    if (order === "date") {
+        const timestamps = new Map();
+        for (const hit of rows) {
+            const time = Date.parse(hit.modified);
+            timestamps.set(hit.id, Number.isFinite(time) ? time : -Infinity);
+        }
+        rows.sort((a, b) => timestamps.get(b.id) - timestamps.get(a.id) || b.score - a.score || a.id.localeCompare(b.id));
+    }
     return { rows, counts };
 }
 function selectionsOf(params) {
@@ -109,16 +116,19 @@ function searchPage() {
         queued,
         listDomain,
         lastFacets,
+        lastActiveFilters,
         lastLocations,
         lastPagination,
         playing,
         previewItems = [],
         previewIndex = 0,
+        previewOrigin,
         alternatives = [];
     const cards = new Map(); // Only the current page owns DOM nodes.
     const pageImages = new Map(); // Original image URL -> metadata and all referring hits on this page.
     let galleryLayout = "pages";
     const brand = $("brand"), logo = brand.querySelector("img");
+    const topbar = $("nav-search").closest("nav");
     const rootURL = new URL("../", location.href);
     const standardLarge = logo.src, standardSmall = new URL("env/grafics/YaCyLogo_60ppi.png", rootURL).href;
     function brandingURL(value) {
@@ -134,8 +144,14 @@ function searchPage() {
     let smallLogo = brandingURL(cfg.logo) || standardSmall;
     let landing;
     const pinnedSlots = new Map(); // Absolute position -> visited URL hash within this query and filter selection.
-    let pageView, lastPage, paging = false;
+    let pageView, lastPage, lastDepth, paging = false;
+    const depthKey = state => JSON.stringify([params.toString(), state.run, state.solrOffset, state.remainingPrimary]);
     const results = $("resultscontainer");
+    function readingViewportTop() {
+        if (!window.scrollY || !cards.size) return null;
+        const top = Math.max(0, topbar.getBoundingClientRect().bottom);
+        return results.getBoundingClientRect().top < top ? top : null;
+    }
     let displayRun, displayObserver;
     const reported = new Set();
     // Observe the actual ranked rows (or the referring document of a gallery tile).
@@ -190,6 +206,7 @@ function searchPage() {
     document.addEventListener("visibilitychange", observeDisplayed);
     const scope = () => params.get("resource") || (cfg.global ? "global" : "local");
     const domain = () => params.get("contentdom") || (cfg.domains.includes("text") ? "all" : cfg.domains[0] || "all");
+    const documentDomain = (kind) => kind === "text" || kind === "all";
     const size = () =>
         Math.max(
             1,
@@ -257,9 +274,8 @@ function searchPage() {
         if (!idle || enteringView) $("search").value = query();
         if (enteringView) {
             const focused = document.activeElement;
-            const nav = $("nav-search").closest("nav");
-            nav.classList.toggle("navbar-fixed-top", idle);
-            nav.classList.toggle("navbar-static-top", !idle);
+            topbar.classList.toggle("navbar-fixed-top", idle);
+            topbar.classList.toggle("navbar-static-top", !idle);
             if (idle) $("home-brand").append(brand);
             else $("account").parentNode.insertBefore(brand, $("account"));
             brand.className = idle ? "yacylogo" : "navbar-brand";
@@ -369,13 +385,15 @@ function searchPage() {
         save();
         refresh();
     }
-    function facetParams(key, value) {
+    function facetParams(key, value, chosen = selected()) {
         const next = new URLSearchParams(params);
-        const token = JSON.stringify([key, value]),
-            old = next.getAll("facet");
+        const selection = new Map(chosen);
+        const labels = new Set(selection.get(key));
+        if (!labels.delete(value)) labels.add(value);
+        selection.set(key, labels);
         next.delete("facet");
-        for (const item of old) if (item !== token) next.append("facet", item);
-        if (!old.includes(token)) next.append("facet", token);
+        for (const [name, values] of selection)
+            for (const label of values) next.append("facet", JSON.stringify([name, label]));
         next.delete("startRecord");
         return next;
     }
@@ -387,6 +405,18 @@ function searchPage() {
             const accessKeyClick = a.accessKey && e.detail === 0 && e.altKey;
             if (e.button !== 0 || e.metaKey || (!accessKeyClick && (e.ctrlKey || e.shiftKey || e.altKey))) return;
             e.preventDefault();
+            if (next.has("startRecord")) {
+                if (lastPage && order() !== "date") {
+                    lastPage.ids.forEach((id, i) => pinnedSlots.set(lastPage.offset + i, id));
+                    history.replaceState({ ...history.state, irPages: { view: pageView, slots: [...pinnedSlots] } }, "");
+                }
+                if (pending) {
+                    current = pending;
+                    pending = null;
+                }
+                lastDepth = null;
+                failure = "";
+            }
             params = new URLSearchParams(next);
             save();
             refresh();
@@ -394,12 +424,10 @@ function searchPage() {
         return a;
     }
     function highlights(parent, text) {
-        const terms = new Set(
-            query()
-                .toLowerCase()
-                .match(/[\p{L}\p{M}\p{N}]+/gu) || []
-        );
-        for (const word of text.split(/([\p{L}\p{M}\p{N}]+)/u)) {
+        // Older snapshots only support highlighting unambiguous plain-word queries.
+        const terms = new Set(current?.positiveTerms ?? (/^[\p{L}\p{M}\p{N}\s]+$/u.test(query())
+            ? query().toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) : []));
+        for (const word of text.split(/([\p{L}\p{N}][\p{L}\p{M}\p{N}]*)/u)) {
             parent.append(terms.has(word.toLowerCase()) ? el("strong", word) : document.createTextNode(word));
         }
     }
@@ -422,6 +450,18 @@ function searchPage() {
         language: "Language",
         source: "Result source"
     };
+    const languageNames = typeof Intl.DisplayNames === "function" ?
+        new Intl.DisplayNames(document.documentElement.lang || "en", { type: "language" }) : null;
+    function facetLabel(key, value) {
+        if (key === "language" && languageNames) {
+            try {
+                return languageNames.of(value);
+            } catch {
+                // An older bookmark or peer can contain a label outside BCP 47.
+            }
+        }
+        return value;
+    }
     function facets(counts, chosen) {
         const container = $("facets"),
             previousBar = container.querySelector('.chart a[tabindex="0"]'),
@@ -435,7 +475,6 @@ function searchPage() {
         container.replaceChildren();
         $("protocols").replaceChildren();
         $("tagcloud").replaceChildren();
-        $("active-filters").replaceChildren();
         const nav = params.get("nav") || cfg.navigation;
         const definitions = new Map(),
             titles = { ...facetNames };
@@ -453,14 +492,51 @@ function searchPage() {
             definitions.set(name, opts);
         }
         if (definitions.has("keywords")) definitions.set("topics", definitions.get("keywords"));
-        for (const [key, labels] of chosen)
-            for (const label of labels) {
-                const filter = (titles[key] || key.replace(/^vocabulary:/, "")) + " · " + label;
-                const a = viewLink(filter + " ×", facetParams(key, label));
-                a.className = "btn btn-default btn-xs";
-                a.setAttribute("aria-label", "Remove filter " + filter);
-                $("active-filters").append(a, " ");
+        const titleOf = (key) => Object.hasOwn(titles, key) ? titles[key] : key.replace(/^vocabulary:/, "");
+        const withoutPage = new URLSearchParams(params);
+        withoutPage.delete("startRecord");
+        const filterView = withoutPage.toString();
+        const activeFilters = $("active-filters");
+        // Result counts can change on every peer reply. Keep the active controls alive across those updates.
+        if (lastActiveFilters !== filterView) {
+            lastActiveFilters = filterView;
+            const focusIndex = [...activeFilters.querySelectorAll("a")].indexOf(document.activeElement);
+            activeFilters.replaceChildren();
+            activeFilters.hidden = !chosen.size;
+            for (const [key, labels] of chosen) {
+                if (activeFilters.childElementCount) activeFilters.append(el("span", "and"));
+                const title = titleOf(key);
+                const group = el("div", null, "active-filter-group");
+                group.setAttribute("role", "group");
+                group.setAttribute("aria-label", title);
+                group.append(el("strong", title));
+                for (const value of labels) {
+                    if (group.childElementCount > 1) group.append(el("span", "or"));
+                    const label = facetLabel(key, value);
+                    const a = viewLink(label + " ×", facetParams(key, value, chosen));
+                    a.className = "btn btn-default btn-xs";
+                    a.setAttribute("aria-label", "Remove filter " + title + " · " + label);
+                    group.append(a);
+                }
+                activeFilters.append(group);
             }
+            if (chosen.size) {
+                withoutPage.delete("facet");
+                const clear = viewLink("Clear all facets", withoutPage);
+                clear.className = "btn btn-link btn-xs";
+                activeFilters.append(clear);
+            }
+            if (focusIndex >= 0) {
+                const links = activeFilters.querySelectorAll("a");
+                (links[Math.min(focusIndex, links.length - 1)] || $("search")).focus({ preventScroll: true });
+            }
+        }
+        // An applied value remains reversible even when another facet reduces its count to zero.
+        for (const [key, labels] of chosen) {
+            if (!counts.has(key)) counts.set(key, new Map());
+            const group = counts.get(key);
+            for (const label of labels) if (!group.has(label)) group.set(label, 0);
+        }
         for (const [key, group] of counts) {
             const vocab = key.startsWith("vocabulary:");
             if (
@@ -474,20 +550,22 @@ function searchPage() {
                 )
             )
                 continue;
-            const title = titles[key] || key.replace(/^vocabulary:/, "");
+            const title = titleOf(key);
+            const active = chosen.get(key);
             const opts = definitions.get(key) || [];
             const entries = [...group].sort((a, b) =>
                 opts.includes("label")
                     ? a[0].localeCompare(b[0]) * (opts.includes("desc") ? -1 : 1)
                     : (opts.includes("asc") ? a[1] - b[1] : b[1] - a[1]) || a[0].localeCompare(b[0])
             );
-            const visible = entries.slice(0, Math.max(1, cfg.navLimit));
+            const limit = Math.max(1, cfg.navLimit);
+            const visible = entries.filter(([value], i) => i < limit || active?.has(value));
             if (key === "protocol") {
                 for (const [label, n] of visible) {
                     const group = el("div", null, "btn-group btn-group-xs");
-                    const a = viewLink(label + " (" + n + ")", facetParams(key, label));
+                    const a = viewLink(label + " (" + n + ")", facetParams(key, label, chosen));
                     a.className = "btn btn-default";
-                    if (chosen.get(key)?.has(label)) {
+                    if (active?.has(label)) {
                         a.classList.add("active");
                         a.setAttribute("aria-current", "true");
                     }
@@ -497,15 +575,15 @@ function searchPage() {
                 continue;
             }
             if (key === "topics") {
-                const cloud = visible.slice(0, 16);
+                const cloud = visible.filter(([value], i) => i < 16 || active?.has(value));
                 const frequencies = cloud.map((entry) => entry[1]);
                 const low = Math.min(...frequencies),
                     range = Math.max(1, Math.max(...frequencies) - low);
                 for (const [label, n] of cloud) {
-                    const a = viewLink(label, facetParams(key, label));
+                    const a = viewLink(label, facetParams(key, label, chosen));
                     a.title = label + " (" + n + ")";
                     a.style.fontSize = 11 + (5 * (n - low)) / range + "px";
-                    if (chosen.get(key)?.has(label)) a.setAttribute("aria-current", "true");
+                    if (active?.has(label)) a.setAttribute("aria-current", "true");
                     $("tagcloud").append(a);
                 }
                 if (cloud.length === visible.length) continue;
@@ -514,7 +592,7 @@ function searchPage() {
             groupList.dataset.key = key;
             const headingItem = el("li"),
                 heading = el("h3");
-            const open = wasOpen.get(key) ?? entries.length <= 8;
+            const open = wasOpen.get(key) ?? (!!active?.size || entries.length <= 8);
             const chevron = el("span", null, "pull-right glyphicon");
             const toggle = button(
                 null,
@@ -537,29 +615,30 @@ function searchPage() {
             groupList.append(headingItem);
             for (const [label, n] of visible) {
                 const item = el("li"),
-                    a = viewLink(null, facetParams(key, label));
-                const checked = !!chosen.get(key)?.has(label);
+                    a = viewLink(null, facetParams(key, label, chosen));
                 a.className = "MenuItemLink";
-                if (checked) a.setAttribute("aria-current", "true");
-                a.append(el("span", label), " ", el("span", "(" + n + ")", "facet-count"));
+                if (active?.has(label)) a.setAttribute("aria-current", "true");
+                a.append(el("span", facetLabel(key, label)), " ", el("span", "(" + n + ")", "facet-count"));
                 item.hidden = !open;
                 item.append(a);
                 groupList.append(item);
             }
             container.append(groupList);
             if (key === "dates") {
+                const days = [...group].filter(([, n]) => n > 0).sort((a, b) => a[0].localeCompare(b[0])).slice(-60);
+                if (!days.length) continue;
                 const chart = el("div", null, "chart");
                 chart.setAttribute("role", "group");
                 chart.setAttribute("aria-label", "Dates in collected documents");
-                const days = [...group].sort((a, b) => a[0].localeCompare(b[0])).slice(-60);
                 const max = Math.max(...days.map((x) => x[1]));
                 const tabDate = days.some(([date]) => date === previousBar?.dataset.date) ? previousBar.dataset.date : days[0]?.[0];
                 for (const [date, n] of days) {
-                    const b = viewLink("", facetParams(key, date));
+                    const b = viewLink("", facetParams(key, date, chosen));
                     b.dataset.date = date;
                     b.tabIndex = date === tabDate ? 0 : -1;
                     b.title = date + " · " + n + " documents";
                     b.setAttribute("aria-label", b.title);
+                    if (active?.has(date)) b.setAttribute("aria-current", "true");
                     b.style.height = 8 + (52 * n) / max + "px";
                     chart.append(b);
                 }
@@ -589,7 +668,10 @@ function searchPage() {
         const { documents, src, label, peerNames } = previewItems[index];
         const stage = $("preview-stage"),
             img = el("img");
+        const zoom = $("preview-zoom");
         stage.classList.remove("actual-size");
+        zoom.setAttribute("aria-pressed", "false");
+        zoom.disabled = true;
         $("preview-size").textContent = "";
         stage.setAttribute("aria-busy", "true");
         img.alt = label;
@@ -598,6 +680,7 @@ function searchPage() {
             () => {
                 if (stage.firstChild !== img) return;
                 stage.setAttribute("aria-busy", "false");
+                zoom.disabled = false;
                 if (img.naturalWidth && img.naturalHeight)
                     $("preview-size").textContent = img.naturalWidth + " × " + img.naturalHeight;
             },
@@ -618,13 +701,26 @@ function searchPage() {
         $("preview-host").textContent = src.hostname;
         $("preview-original").href = src.href;
         $("preview-position").textContent = index + 1 + " / " + previewItems.length;
+        $("preview-jump").selectedIndex = index;
+        const source = $("preview-source");
+        source.hidden = true;
+        source.removeAttribute("href");
+        source.removeAttribute("title");
+        for (const hit of documents) {
+            const page = resultURL(hit.url);
+            if (!page || page.href === src.href) continue;
+            source.hidden = false;
+            source.href = page.href;
+            source.title = hit.title || page.hostname;
+            break;
+        }
         const previous = $("preview-prev"),
             next = $("preview-next"),
             focused = document.activeElement;
         previous.disabled = index === 0;
         next.disabled = index + 1 === previewItems.length;
-        if (focused === previous && previous.disabled && !next.disabled) next.focus();
-        if (focused === next && next.disabled && !previous.disabled) previous.focus();
+        if (focused === previous && previous.disabled && !next.disabled) next.focus({ preventScroll: true });
+        if (focused === next && next.disabled && !previous.disabled) previous.focus({ preventScroll: true });
         $("preview-details").querySelector("summary").textContent =
             documents.length === 1 ? "Source page" : documents.length + " source pages";
         const docs = documents.map((hit) => {
@@ -656,13 +752,14 @@ function searchPage() {
             title = hit.title || url?.hostname || hit.id;
         h.append(url ? external(title, url) : document.createTextNode(title));
         const line = el("p", null, "url");
-        line.append(url ? external(url.href, url) : document.createTextNode(hit.id));
+        line.append(url ? external((documentDomain(kind) && hit.urlLabel) || url.href, url) : document.createTextNode(hit.id));
         line.title = url?.href || hit.id;
         card.append(h, line);
-        if (hit.snippet) {
+        const passage = hit.passage || hit.snippet;
+        if (passage) {
             const p = el("p", null, "snippet"),
                 text = el("span", null, "snippetLoaded");
-            highlights(text, hit.snippet);
+            highlights(text, passage);
             p.append(text);
             card.append(p);
         }
@@ -821,6 +918,10 @@ function searchPage() {
         for (const tile of results.querySelectorAll(".gallery-tile:not([hidden])")) keys.add(tile.dataset.imageKey);
         const urls = [...keys];
         previewItems = urls.map((url) => ({ ...pageImages.get(url), peerNames: current.peerNames }));
+        previewOrigin = thumb;
+        const jump = $("preview-jump");
+        jump.replaceChildren(...previewItems.map(({ label }, index) => new Option((index + 1) + " · " + label)));
+        jump.hidden = previewItems.length < 3;
         $("preview-details").open = false;
         showPreview(urls.indexOf(thumb.parentElement.dataset.imageKey));
     });
@@ -876,12 +977,23 @@ function searchPage() {
         true
     );
 
-    function updateResults(pageRows, offset, before) {
+    function updateResults(pageRows, offset) {
         const kind = domain();
+        if (kind === "image") {
+            const layout = params.get("imageLayout");
+            const nextLayout = layout === "grid" || layout === "mosaic" ? layout : "pages";
+            if (galleryLayout !== nextLayout) {
+                if (galleryLayout === "pages" || nextLayout === "pages") listDomain = null;
+                galleryLayout = nextLayout;
+            }
+            pressed("gallery-tools", galleryLayout);
+        }
+        results.classList.toggle("compact-gallery", kind === "image" && galleryLayout === "grid");
         if (listDomain !== kind || !pageRows.length) {
             cards.clear();
             results.replaceChildren();
             results.classList.toggle("image-results", kind === "image");
+            results.classList.toggle("document-results", documentDomain(kind));
             listDomain = kind;
         }
         let list = results;
@@ -986,7 +1098,11 @@ function searchPage() {
                         for (const [index, child] of children.entries()) {
                             const prior = card.row.children[index];
                             if (!prior) card.row.append(child);
-                            else if (!prior.isEqualNode(child)) prior.replaceWith(child);
+                            else if (!prior.isEqualNode(child)) {
+                                const focusedTitle = prior.matches(".linktitle") && prior.contains(active);
+                                prior.replaceWith(child);
+                                if (focusedTitle) child.querySelector("a")?.focus({ preventScroll: true });
+                            }
                         }
                         while (card.row.children.length > children.length) card.row.lastElementChild.remove();
                         card.row.className = fresh.className;
@@ -996,24 +1112,28 @@ function searchPage() {
                         node.dataset.hit = hit.id;
                         card = { node, row: fresh, signature };
                         if (grouped) {
-                            card.strip = el("div", null, "image-strip");
-                            node.append(fresh, card.strip);
+                            card.thumbnails = el("div", null, "image-page-thumbnails");
+                            card.imageCount = el("span", null, "image-page-count");
+                            node.append(fresh, card.imageCount, card.thumbnails);
                         }
                     }
                     cards.set(key, card);
                 }
                 updateByline(card.row, hit, current.peerNames);
                 if (grouped) {
-                    const strip = card.strip;
-                    const previous = new Map(Array.from(strip.children, (tile) => [tile.dataset.imageKey, tile]));
-                    let next = strip.firstElementChild;
+                    const thumbnails = card.thumbnails;
+                    const count = entry.images.size;
+                    card.imageCount.textContent = count + (count === 1 ? " image" : " images");
+                    card.imageCount.hidden = count === 0;
+                    const previous = new Map(Array.from(thumbnails.children, (tile) => [tile.dataset.imageKey, tile]));
+                    let next = thumbnails.firstElementChild;
                     for (const image of entry.images) {
                         const url = image.src.href;
                         const tile = thumbnail(image, previous.get(url));
                         previous.delete(url);
                         if (tile !== next) {
-                            if (tile.parentNode && strip.moveBefore) strip.moveBefore(tile, next);
-                            else strip.insertBefore(tile, next);
+                            if (tile.parentNode && thumbnails.moveBefore) thumbnails.moveBefore(tile, next);
+                            else thumbnails.insertBefore(tile, next);
                         }
                         next = tile.nextElementSibling;
                     }
@@ -1033,62 +1153,65 @@ function searchPage() {
             }
             cursor = node.nextElementSibling;
         }
-        if (before.size) {
-            const moves = [];
-            for (const [id, card] of cards) {
-                const node = card.node;
-                const old = before.get(id);
-                if (!old) moves.push([card, [{ opacity: 0 }, { opacity: 1 }]]);
-                else {
-                    const rect = node.getBoundingClientRect(),
-                        x = old.left - rect.left,
-                        y = old.top - rect.top;
-                    if (x || y)
-                        moves.push([
-                            card,
-                            [{ transform: "translate(" + x + "px," + y + "px)" }, { transform: "none" }]
-                        ]);
-                }
-            }
-            for (const [card, frames] of moves) {
-                card.animation = card.node.animate(frames, { duration: 220, easing: "ease-out" });
-            }
-        }
         $("player-tools").hidden = !results.querySelector("audio");
         if (playing && !playing.isConnected) playNext(null);
         updateThumbnailErrors();
         observeDisplayed();
     }
-    function render(animate = false) {
+    function render(animate = false, keepPosition = false) {
         // Read the on-screen positions before a changing peer report or result can shift the list.
         const before = new Map();
-        if (animate && results.animate && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-            for (const [id, card] of cards) before.set(id, card.node.getBoundingClientRect());
+        const viewportTop = keepPosition ? readingViewportTop() : null;
+        const motion = animate && results.animate && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        let anchor;
+        if (motion || viewportTop !== null) {
+            for (const [id, { node }] of cards) {
+                if (node.hidden) continue;
+                const rect = node.getBoundingClientRect();
+                if (motion) before.set(id, rect);
+                if (viewportTop !== null && rect.bottom > viewportTop && rect.top < window.innerHeight
+                        && (!anchor || rect.top < anchor.top)) {
+                    anchor = { id, top: rect.top };
+                }
+            }
         }
         for (const card of cards.values()) card.animation?.cancel();
+        const sortMode = order();
+        const rankOrder = sortMode !== "date";
         const hits = current?.hits || [],
             chosen = selected(),
-            { rows, counts } = collectView(hits, chosen, order());
+            { rows, counts } = collectView(hits, chosen, sortMode);
         const count = size(),
             pages = Math.ceil(rows.length / count);
-        const requestedPage = Math.max(0, Math.floor((parseInt(params.get("startRecord"), 10) || 0) / count));
+        let requestedPage = Math.max(0, Math.floor((parseInt(params.get("startRecord"), 10) || 0) / count));
+        if (requestedPage > 0 && requestedPage >= pages && !fetching && !failure && !pending && !queued
+                && current?.state === "FINISHED" && current.hasMore === false) {
+            requestedPage = Math.max(0, pages - 1);
+            if (requestedPage) params.set("startRecord", String(requestedPage * count));
+            else params.delete("startRecord");
+            history.replaceState(history.state, "", "?" + params);
+        }
         const offset = Math.min(Math.max(0, pages - 1), requestedPage) * count;
-        const viewKey = JSON.stringify([current ? lastRequest : null, params.getAll("facet").sort()]);
+        const viewScope = [current ? lastRequest : null, params.getAll("facet").sort()];
+        // Only relevance views reuse saved positions. Date order follows the collected timestamps.
+        const viewKey = JSON.stringify(rankOrder ? viewScope : [...viewScope, "date"]);
         const savedPages = history.state?.irPages;
         let slotsChanged = false;
         if (viewKey !== pageView) {
             pageView = viewKey;
             pinnedSlots.clear();
             lastPage = null;
-            paging = savedPages?.view === viewKey;
+            paging = rankOrder && savedPages?.view === viewKey;
             if (paging) for (const [slot, id] of savedPages.slots) pinnedSlots.set(slot, id);
         }
-        if (lastPage && requestedPage !== lastPage.requestedPage) {
+        if (rankOrder && lastPage && requestedPage !== lastPage.requestedPage) {
             paging = true;
             slotsChanged = true;
             lastPage.ids.forEach((id, i) => pinnedSlots.set(lastPage.offset + i, id));
         }
-        if (pinnedSlots.size) {
+        const readingPage = keepPosition && lastPage?.requestedPage === requestedPage &&
+            (viewportTop !== null || results.contains(document.activeElement)) ? lastPage : null;
+        if (pinnedSlots.size || readingPage) {
             const byId = new Map(rows.map((hit) => [hit.id, hit])), fixed = new Map();
             for (const [slot, id] of pinnedSlots) {
                 const hit = byId.get(id);
@@ -1100,6 +1223,14 @@ function searchPage() {
                     byId.delete(id);
                 }
             }
+            // This page's positions are held only for a background update. Visited pages have their own pins.
+            if (readingPage) for (const [i, id] of readingPage.ids.entries()) {
+                const slot = readingPage.offset + i;
+                const hit = byId.get(id);
+                if (!hit || slot >= rows.length || fixed.has(slot)) continue;
+                fixed.set(slot, hit);
+                byId.delete(id);
+            }
             const unread = byId.values();
             for (let i = 0; i < rows.length; i++) {
                 rows[i] = fixed.get(i) || unread.next().value;
@@ -1108,7 +1239,7 @@ function searchPage() {
         const pageRows = rows.slice(offset, offset + count);
         if (pageRows.length) {
             lastPage = { requestedPage, offset, ids: pageRows.map((hit) => hit.id) };
-            if (requestedPage > 0 && requestedPage * count === offset) paging = true;
+            if (rankOrder && requestedPage > 0 && requestedPage * count === offset) paging = true;
             if (paging) {
                 lastPage.ids.forEach((id, i) => {
                     if (pinnedSlots.get(offset + i) === id) return;
@@ -1122,6 +1253,15 @@ function searchPage() {
         }
         const state = pending || current;
         const running = !!query() && !failure && (fetching || !state || state.state === "RUNNING");
+        const more = !!state?.hasMore;
+        if (requestedPage > 0 && rows.length < (requestedPage + 1) * count && more && !running && !failure
+                && !queued && lastDepth !== depthKey(state)) {
+            lastDepth = depthKey(state);
+            const view = params.toString();
+            Promise.resolve().then(() => {
+                if ((pending || current) === state && params.toString() === view && !fetching) refresh(false, state);
+            });
+        }
         $("progress").hidden = !running;
         $("resort").hidden = !pending;
         $("result-heading").textContent =
@@ -1136,12 +1276,14 @@ function searchPage() {
             else if (!hits.length && (["TIMED_OUT", "CANCELLED"].includes(state?.state) ||
                     state?.reports.some((r) => ["FAILED", "TIMED_OUT", "CANCELLED"].includes(r.outcome)))) {
                 resultSummary = "Search incomplete. No results collected.";
-            } else resultSummary = "No matching results.";
+            } else if (chosen.size) resultSummary = "No collected results match these filters.";
+            else resultSummary = more ? "No matching results in the collected window." : "No matching results.";
+            if (rows.length && running && requestedPage > 0 && rows.length < (requestedPage + 1) * count) resultSummary += " · Loading more results…";
             if (state?.state === "TIMED_OUT") resultSummary += " Search time limit reached.";
             if (state?.state === "CANCELLED") resultSummary += " Search cancelled.";
-            if (current?.resource === "global") resultSummary += " · Peer-to-Peer search";
             if (failure) resultSummary += " · " + failure;
         }
+        if (pending) resultSummary += " · Updated ranking ready";
         if ($("summary").textContent !== resultSummary) $("summary").textContent = resultSummary;
         // Keep the reader's sidebar and pager focus on revisions that only change peer activity.
         const view = params.toString();
@@ -1158,14 +1300,15 @@ function searchPage() {
         if (state) {
             const local = state.reports.find((r) => r.stage === "SOLR");
             const waiting = new Set(state.pendingPeers || []);
-            const targets = new Set(waiting),
-                replied = new Set(),
-                contributions = new Map();
+            const operationsByPeer = new Map([...waiting].map((id) => [id, []]));
             for (const r of state.reports) {
                 if (!r.peer) continue;
-                targets.add(r.peer);
-                if (r.matches >= 0) replied.add(r.peer);
+                if (!operationsByPeer.has(r.peer)) operationsByPeer.set(r.peer, []);
+                operationsByPeer.get(r.peer).push(r);
             }
+            // Operations describe this round. The collected URLs can also include earlier replies.
+            const replied = [...operationsByPeer.values()].filter((operations) => operations.some((r) => r.matches >= 0)).length;
+            const contributions = new Map();
             let remoteOnly = 0,
                 shared = 0;
             for (const hit of state.hits) {
@@ -1175,47 +1318,36 @@ function searchPage() {
                 else remoteOnly++;
                 for (const id of peers) {
                     contributions.set(id, (contributions.get(id) || 0) + 1);
-                    targets.add(id);
-                    replied.add(id);
                 }
             }
-            const parts = [];
+            const added = remoteOnly.toLocaleString() + (remoteOnly === 1 ? " extra result from peers" : " extra results from peers");
+            let summary;
             if (state.resource === "local") {
-                parts.push(
-                    scope() === "global"
-                        ? "Local search only · Peer search unavailable for this request"
-                        : "Local search only"
-                );
+                summary = scope() === "global" ? "Local search only · Peer search unavailable for this request" : "Local search only";
+            } else if (operationsByPeer.size) {
+                summary = added + " · " + replied + " of " + operationsByPeer.size + " replied" + (waiting.size ? " so far" : " this round");
+            } else if (running) {
+                summary = contributions.size ? added + " · Looking for peers…" : "Looking for peers…";
+            } else if (contributions.size) {
+                summary = added + " · From earlier replies";
+            } else if (state.reports.some((r) => r.stage === "ROUTING" && r.outcome === "UNSUPPORTED")) {
+                summary = "Peer search does not support this query";
             } else {
-                if (targets.size) {
-                    parts.push(
-                        replied.size + " of " + targets.size + (targets.size === 1 ? " peer replied" : " peers replied")
-                    );
-                } else if (running) parts.push("Finding DHT peers…");
-                else if (state.reports.some((r) => r.stage === "ROUTING" && r.outcome === "UNSUPPORTED"))
-                    parts.push("Peer search does not support this query");
-                else parts.push("No DHT peers were scheduled");
-                if (waiting.size && running) parts.push(waiting.size + " pending");
-                if (remoteOnly || shared) {
-                    parts.push(
-                        remoteOnly + (remoteOnly === 1 ? " result" : " results") + " from peers only",
-                        shared + " also found locally"
-                    );
-                } else parts.push("No peer results" + (running ? " yet" : ""));
+                summary = "No peers selected";
             }
-            if (pending) parts.push("Updated ranking ready");
-            const summary = parts.join(" · ");
             if ($("source-summary").textContent !== summary) $("source-summary").textContent = summary;
             const details = [];
             if (local?.matches >= 0)
                 details.push(
                     el("li", (local.exact ? "" : "About ") + local.matches.toLocaleString() + " local matches")
                 );
+            if (shared)
+                details.push(el("li", shared.toLocaleString() + (shared === 1 ? " peer result also found locally" : " peer results also found locally")));
+            const targets = new Set([...operationsByPeer.keys(), ...contributions.keys()]);
             for (const id of [...targets].sort()) {
                 const name = state.peerNames?.[id];
-                const operations = state.reports.filter((r) => r.peer === id);
                 const lines = [(contributions.get(id) || 0) + " collected URLs"];
-                for (const r of operations) {
+                for (const r of operationsByPeer.get(id) || []) {
                     const counts = [];
                     if (r.matches >= 0) counts.push(r.matches + " matches");
                     if (r.admitted > 0) counts.push(r.admitted + " admitted");
@@ -1223,6 +1355,7 @@ function searchPage() {
                     lines.push(r.stage + " " + r.outcome + (counts.length ? " (" + counts.join(", ") + ")" : ""));
                 }
                 if (waiting.has(id)) lines.push("Pending");
+                if (!operationsByPeer.has(id)) lines.push("Earlier replies");
                 details.push(el("li", (name ? name + " (" + id + ")" : id) + " · " + lines.join(" · ")));
             }
             for (const r of state.reports.filter((r) => !r.peer))
@@ -1259,21 +1392,69 @@ function searchPage() {
                 $("locations").append(a);
             }
         }
-        updateResults(pageRows, offset, before);
-        const pageLinks = JSON.stringify([view, offset, pages]);
+        updateResults(pageRows, offset);
+        // The row stays put on screen even when a longer snippet or an open peer report grows above it.
+        const anchorNode = anchor && cards.get(anchor.id)?.node;
+        if (anchorNode && !anchorNode.hidden) {
+            const delta = anchorNode.getBoundingClientRect().top - anchor.top;
+            if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, behavior: "instant" });
+        }
+        if (before.size) {
+            const moves = [];
+            for (const [id, card] of cards) {
+                const old = before.get(id);
+                if (card.node.hidden) continue;
+                if (!old) moves.push([card, [{ opacity: 0 }, { opacity: 1 }]]);
+                else {
+                    const rect = card.node.getBoundingClientRect(),
+                        x = old.left - rect.left,
+                        y = old.top - rect.top;
+                    if (x || y) moves.push([card, [{ transform: "translate(" + x + "px," + y + "px)" }, { transform: "none" }]]);
+                }
+            }
+            for (const [card, frames] of moves) {
+                card.animation = card.node.animate(frames, { duration: 220, easing: "ease-out" });
+            }
+        }
+        const fill = more && requestedPage === 0 && rows.length < count;
+        const pageLinks = JSON.stringify([view, offset, pages, more, fill, fill && running]);
         if (lastPagination === pageLinks) return;
         lastPagination = pageLinks;
         const nav = $("pagination");
         nav.replaceChildren();
-        if (pages > 1) {
+        if (fill) {
+            const li = el("li");
+            const load = button("Find more results", () => {
+                if (!fetching) refresh(false, pending || current);
+            });
+            load.accessKey = "n";
+            load.disabled = running;
+            li.append(load);
+            nav.append(li);
+            return;
+        }
+        if (pages > 1 || more) {
             const page = offset / count;
-            for (let i = -1; i <= pages; i++) {
+            const knownPages = Math.max(1, pages);
+            const first = Math.max(0, Math.min(page - 4, knownPages - 10));
+            const links = new Set([-1, 0]);
+            for (let i = first; i < Math.min(knownPages, first + 10); i++) links.add(i);
+            links.add(knownPages - 1);
+            links.add(knownPages);
+            let previous = -1;
+            for (const i of links) {
+                if (i > previous + 1) {
+                    const gap = el("li", null, "disabled");
+                    gap.append(el("span", "…"));
+                    nav.append(gap);
+                }
+                previous = i;
                 const prev = i === -1,
-                    next = i === pages;
-                const n = prev ? page - 1 : next ? page + 1 : i;
+                    next = i === knownPages;
+                const n = prev ? page - 1 : next ? Math.max(page + 1, requestedPage) : i;
                 const li = el("li"),
                     label = prev ? "«" : next ? "»" : String(n + 1);
-                if (n < 0 || n >= pages || (!prev && !next && n === page)) {
+                if (n < 0 || (n >= knownPages && !(next && more)) || (!prev && !next && n === page)) {
                     li.className = n === page ? "active" : "disabled";
                     const span = el("span", label);
                     span.setAttribute(n === page ? "aria-current" : "aria-disabled", n === page ? "page" : "true");
@@ -1326,7 +1507,7 @@ function searchPage() {
         // Recognize classic modifiers at token boundaries outside quoted IR phrases.
         for (const token of query().match(/(?:[^\s"]+|"[^"]*")+/g) || []) {
             if (
-                /^(?:inurl|inlink|filetype|author|tld|on|from|to|keyword):|^\/(?:https?|ftp|smb|file|location|near|heuristic|radius)(?:\/|$)/i.test(
+                /^(?:inurl|inlink|author|tld|on|from|to|keyword):|^\/(?:https?|ftp|smb|file|location|near|heuristic|radius)(?:\/|$)/i.test(
                     token
                 )
             )
@@ -1334,18 +1515,26 @@ function searchPage() {
         }
         return null;
     }
-    function publish(data) {
-        const hadHits = !!current?.hits.length;
+    function publish(data, pageRequested = false) {
+        const sameRun = current && current.run === data.run && current.resource === data.resource;
+        const hadVisibleHits = cards.size > 0;
+        const automatic = $("auto-rank").checked;
+        const reading = sameRun && hadVisibleHits && !pageRequested &&
+            (readingViewportTop() !== null || results.contains(document.activeElement));
+        const holdDateOrder = reading && order() === "date";
         if (
-            !hadHits ||
-            current.run !== data.run || current.resource !== data.resource ||
-            $("auto-rank").checked ||
-            (current.hits.length === data.hits.length && current.hits.every((hit, i) => hit.id === data.hits[i].id))
+            !hadVisibleHits || pageRequested || !sameRun ||
+            (automatic && !reading) ||
+            (((automatic && !holdDateOrder) || current.hits.length === data.hits.length) &&
+                current.hits.every((hit, i) => {
+                    const next = data.hits[i];
+                    return hit.id === next?.id && (!holdDateOrder || (hit.modified === next.modified && hit.score === next.score));
+                }))
         ) {
             current = data;
             pending = null;
         } else {
-            // Manual ranking pins the list. A peer can still confirm a URL the reader already sees.
+            // Hold the order while reading and keep refreshing metadata for the displayed URLs.
             const byId = new Map(data.hits.map((hit) => [hit.id, hit]));
             current = {
                 ...data,
@@ -1353,9 +1542,9 @@ function searchPage() {
             };
             pending = data;
         }
-        render(hadHits && !pending);
+        render(hadVisibleHits && !pending && !reading, sameRun && !pageRequested);
     }
-    async function refresh(force = false) {
+    async function refresh(force = false, extension = null) {
         choices();
         const req = requestParams();
         const legacy = classicOption();
@@ -1366,7 +1555,7 @@ function searchPage() {
             params.get("prefermaskfilter")
         ]);
         const same = lastRequest === key;
-        if (same && (!force || fetching)) {
+        if (same && !extension && (!force || fetching)) {
             if (pending && $("auto-rank").checked) {
                 current = pending;
                 pending = null;
@@ -1387,10 +1576,11 @@ function searchPage() {
             pending = null;
             $("source-report").open = false;
         }
+        if (!extension) lastDepth = null;
         alternatives = [];
         fetching = !!query() && !legacy;
         failure = "";
-        render();
+        render(false, same && !extension);
         if (!query()) return;
         if (legacy) {
             failure = "The “" + legacy + "” option uses classic search.";
@@ -1398,14 +1588,15 @@ function searchPage() {
             return;
         }
         const meanCount = Math.min(30, Math.max(0, parseInt(params.get("meanCount"), 10) || 0));
-        if (meanCount) {
-            const submitted = query();
+        const submitted = query();
+        // The legacy suggester treats quotes as text and can put them inside its own quoted Solr filter.
+        if (meanCount && !extension && !submitted.includes('"')) {
             fetch("../suggest.json?" + new URLSearchParams({ q: submitted, count: meanCount }), { signal })
                 .then((response) => response.ok ? response.json() : null)
                 .then((data) => {
                     if (!signal.aborted && Array.isArray(data?.[1])) {
                         alternatives = data[1].filter((word) => typeof word === "string" && word !== submitted).slice(0, meanCount);
-                        render();
+                        render(false, true);
                     }
                 })
                 .catch(() => {
@@ -1415,12 +1606,12 @@ function searchPage() {
         try {
             let cursor;
             do {
-                const next = new URLSearchParams(req);
+                const next = new URLSearchParams(extension ? {run: extension.run} : req);
                 if (cursor) {
                     next.delete("query");
                     next.set("run", cursor.run);
                     next.set("after", cursor.revision);
-                }
+                } else if (extension) next.set("more", extension.revision);
                 const response = await fetch("yacysearch.json?" + next, {
                     signal,
                     cache: "no-store",
@@ -1446,15 +1637,19 @@ function searchPage() {
                 const data = await response.json();
                 if (signal.aborted) return;
                 if (cursor?.revision !== data.revision || cursor?.state !== data.state) {
+                    data.received = data.hits.length;
                     await applyMasks(data, signal);
                     if (signal.aborted) return;
                     fetching = data.state === "RUNNING";
+                    // A wave of stale peers or rejected rows can yield nothing publishable.
+                    // Keep Next available, but ask for a new click before spending another budget.
+                    if (extension && !fetching && data.received <= extension.received) lastDepth = depthKey(data);
                     // Show the first hits immediately. Keep polling while a burst of later replies
                     // settles into a single visual update, including the final revision of the run.
-                    if (!current?.hits.length || !$("auto-rank").checked) {
+                    if (extension || !cards.size || !$("auto-rank").checked) {
                         clearTimeout(updateTimer);
                         queued = null;
-                        publish(data);
+                        publish(data, !!extension);
                     } else {
                         if (!queued)
                             updateTimer = setTimeout(() => {
@@ -1477,7 +1672,7 @@ function searchPage() {
                 const latest = queued;
                 queued = null;
                 publish(latest);
-            } else render();
+            } else render(false, true);
         }
     }
     $("searchform").addEventListener("submit", (e) => {
@@ -1518,14 +1713,22 @@ function searchPage() {
     });
     for (const [id, key] of [
         ["resource", "resource"],
-        ["order", "sort"],
         ["strict", "strictContentDom"]
     ]) {
         $(id).addEventListener("click", (e) => {
             const b = e.target.closest("button");
-            if (b) change(key, b.value, key !== "sort");
+            if (b) change(key, b.value, true);
         });
     }
+    $("order").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        // An explicit sort uses all collected results, including the latest unpainted revision.
+        current = queued || pending || current;
+        queued = pending = null;
+        clearTimeout(updateTimer);
+        change("sort", b.value);
+    });
     $("page-size").addEventListener("change", () => change("maximumRecords", $("page-size").value));
     $("auto-rank").addEventListener("change", () => change("autoRank", String($("auto-rank").checked)));
     $("resort").addEventListener("click", () => {
@@ -1538,6 +1741,16 @@ function searchPage() {
     $("close-preview").onclick = () => $("preview").close();
     $("preview-prev").onclick = () => showPreview(previewIndex - 1);
     $("preview-next").onclick = () => showPreview(previewIndex + 1);
+    $("preview-jump").setAttribute("aria-label", "Jump to image");
+    $("preview-jump").onchange = (e) => showPreview(e.target.selectedIndex);
+    $("preview-source").textContent = "Visit source page ↗";
+    $("preview-zoom").textContent = "Actual size";
+    $("preview-zoom").onclick = () => {
+        const stage = $("preview-stage");
+        const actualSize = stage.classList.toggle("actual-size");
+        $("preview-zoom").setAttribute("aria-pressed", String(actualSize));
+        stage.scrollTop = stage.scrollLeft = 0;
+    };
     $("preview").addEventListener("keydown", (e) => {
         if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         if (e.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), audio, video')) return;
@@ -1558,30 +1771,37 @@ function searchPage() {
                 break;
             case "f": case "F":
                 e.preventDefault();
-                $("preview-stage").classList.add("actual-size");
+                $("preview-zoom").click();
                 break;
         }
     });
     $("preview").addEventListener("close", () => {
         if ($("preview").open) return;
         previewItems = [];
+        $("preview-jump").replaceChildren();
         $("preview-stage").removeAttribute("aria-busy");
         $("preview-stage").replaceChildren();
         $("preview-document").replaceChildren();
+        // A peer update may have moved or replaced the thumbnail while the dialog was open.
+        if (previewOrigin && (document.activeElement === document.body || $("preview").contains(document.activeElement))) {
+            let tile = previewOrigin.closest(".gallery-tile");
+            if (!tile?.isConnected || tile.hidden) {
+                const key = tile?.dataset.imageKey;
+                tile = [...results.querySelectorAll(".gallery-tile:not([hidden])")].find((item) => item.dataset.imageKey === key);
+            }
+            (tile?.querySelector("button") || $("gallery-tools").querySelector('[aria-pressed="true"]'))?.focus({ preventScroll: true });
+        }
+        previewOrigin = null;
         observeDisplayed();
     });
     $("gallery-tools").addEventListener("click", (e) => {
         const choice = e.target.closest("button");
         if (!choice) return;
         if (choice.value === galleryLayout) return;
-        const regroup = galleryLayout === "pages" || choice.value === "pages";
-        galleryLayout = choice.value;
-        results.classList.toggle("compact-gallery", galleryLayout === "grid");
-        pressed("gallery-tools", galleryLayout);
-        if (regroup) {
-            listDomain = null;
-            render();
-        }
+        if (choice.value === "pages") params.delete("imageLayout");
+        else params.set("imageLayout", choice.value);
+        save();
+        render();
     });
     $("filter-toggle").onclick = () => {
         $("filter-toggle").setAttribute("aria-expanded", String($("sidebar").classList.toggle("open")));
@@ -1638,7 +1858,7 @@ function searchPage() {
         $("about").querySelector("p").textContent = cfg.about;
     }
     refresh();
-    if (params.get("focus") !== "0") $("search").focus();
+    if (params.get("focus") !== "0") $("search").focus({ preventScroll: true });
 }
 if (typeof document !== "undefined") searchPage();
 if (typeof module !== "undefined") module.exports = { collectView, facetValues, resultURL, selectionsOf };

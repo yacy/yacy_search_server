@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DHT search debugger · YaCy</title>
+  <link rel="stylesheet" href="../env/bootstrap/css/bootstrap.min.css">
+  <style>
+    main { max-width: 76rem; margin: 2rem auto 5rem; padding: 0 1.5rem; }
+    section { margin-top: 3rem; }
+    pre, code { overflow-wrap: anywhere; white-space: pre-wrap; }
+    .decisions { white-space: pre-line; }
+    .result { border-top: 1px solid #ccc; padding: .75rem 0; overflow-wrap: anywhere; }
+    summary { cursor: pointer; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>DHT search debugger</h1>
+  <p>This administrator tool traces a primary reverse word index (RWI) search on connected peers. Each run reads the seed directory, sends word hashes to selected peers and ranks their replies in memory. The local search index and the origin websites are never queried by this page.</p>
+  <form action="dht_debugger.html" method="post" class="form-inline">
+    <input type="hidden" name="transactionToken" value="#[transactionToken]#">
+    <label for="query">Search words</label>
+    <input class="form-control" type="text" id="query" name="query" value="#[query]#" maxlength="256" size="38" required>
+    <button class="btn btn-primary" type="submit">Run remote search</button>
+  </form>
+  <p>Enter up to eight distinct terms. Prefix a word with a minus sign to exclude it. Quoted text contributes individual words to this hash search.</p>
+  <p role="status"><strong>#[message]#</strong></p>
+
+  <section>
+    <h2>Word hashes</h2>
+    <p><code>QueryGoal</code> strips markup, decodes entities, lowercases the query and splits it into distinct included and excluded words. <code>Word.word2hash</code> encodes each lowercase word as UTF-8, computes MD5 and takes the first 12 characters of YaCy’s enhanced Base64 encoding. It shifts away a reserved five-underscore prefix if one occurs. The ring position is YaCy’s 63-bit cardinal value for that hash.</p>
+    #(trace)#::<div class="table-responsive"><table class="table table-condensed">
+      <thead><tr><th>Word</th><th>Role</th><th>MD5 (hex)</th><th>Word hash</th><th>Ring position</th></tr></thead>
+      <tbody>#{terms}#<tr><td>#[word]#</td><td>#[role]#</td><td><code>#[md5]#</code></td><td><code>#[hash]#</code></td><td>#[position]#</td></tr>#{/terms}#</tbody>
+    </table></div>#(/trace)#
+  </section>
+
+  <section>
+    <h2>DHT routing</h2>
+    <p>During distribution, the high bits of a URL hash choose its vertical partition. The lower bits of the word’s ring position locate its posting list within that partition. Search begins with only the word, so it checks every partition for each included hash. Excluded terms travel as filters.</p>
+    <p><code>DHTSelection.selectDHTDistributionTargets</code> walks clockwise from each partition start, wrapping at the end of the ring. The seed directory supplies connected, compatible peers accepting remote index transfers, within its configured redundancy window and at least three days old. This debugger takes eligible candidates in that order, drops local addresses and peers advertising zero RWI words, and contacts at most eight distinct peers once each. A route predicts where a posting may be stored. Its presence is established by the reply.</p>
+    #(trace)#::<p>This run examines #[partitions]# partitions per word with a window of up to #[window]# seeds each.</p><div class="table-responsive"><table class="table table-condensed">
+      <thead><tr><th>Included hash</th><th>Partition</th><th>Ring start</th><th>Start hash</th><th>Candidate and decision</th></tr></thead>
+      <tbody>#{routes}#<tr><td><code>#[hash]#</code></td><td>#[partition]#</td><td>#[position]#</td><td><code>#[start]#</code></td><td class="decisions">#[decisions]#</td></tr>#{/routes}#</tbody>
+    </table></div>#(/trace)#
+  </section>
+
+  <section>
+    <h2>Peer requests and index replies</h2>
+    <p>For each dispatch the debugger sends one multipart <code>POST /yacy/search.html</code> with the full conjunction. The <code>query</code> and <code>exclude</code> fields concatenate sorted 12-character hashes without separators. YaCy supplies the sender seed, target identity and network authentication fields. The debugger uses the peer’s first advertised address and the configured HTTPS preference, with a five-second I/O timeout and a 20-second budget for starting requests.</p>
+    <p>On a YaCy target, the local search joins the included posting lists by URL hash and applies exclusions. For an RWI hit the target uses that URL hash to look up its indexed document metadata. The reply bundles both in <code>resourceN</code>. Its <code>wi</code> field carries the word reference, while <code>url</code>, <code>descr</code> and optional <code>snippet</code> carry the page data. This lookup happens on the target within the search request.</p>
+    <p><code>joincount</code> is the peer’s reported match count, which can include local full-text hits. <code>count</code> is the number of resource slots returned. When supplied, <code>indexcount.HASH</code> gives a term’s posting count and <code>indexabstract.HASH</code> groups six-character URL prefixes by their six-character host suffix. This primary search ranks the resources in these replies. If different peers hold different terms, joining their abstracts and issuing a secondary search could find additional pages. An absent count is unreported. An empty reply with zero matches can also result from the peer’s access or rate limits.</p>
+    #(trace)#::<pre>query=#[include]#
+exclude=#[exclude]#
+count=10   time=3000 ms   partitions=#[requests]#   abstracts=auto   language=en</pre>
+    #{requests}#<details open>
+      <summary><strong>#[peer]#</strong> · #[elapsed]# ms</summary>
+      <p><code>#[endpoint]#</code></p>
+      <pre>#[evidence]#</pre>
+      <details><summary>Resource fields received on the wire</summary><pre>#[resources]#</pre></details>
+    </details>#{/requests}##(/trace)#
+  </section>
+
+  <section>
+    <h2>Ranking the returned pages</h2>
+    <p>A resource qualifies when its advertised URL hash, decoded word reference and hash computed from the returned URL agree. YaCy’s search blacklist and accepted-domain rules also apply. The first accepted copy of each URL hash supplies its metadata and ranking attributes. The request log identifies duplicates, missing references and rejected records.</p>
+    <p><code>ReferenceOrder.normalizeWith</code> collects attribute ranges and host counts across the accepted batch. <code>ReferenceOrder.cardinal</code> combines normalized values, flags and language using the local RWI profile sent to the peers. Shorter URLs, earlier positions and smaller word distances favor a hit, while higher hit counts and term frequencies favor it. For a returned row, term frequency is the hit count divided by the sum of text words, title words and one. A constant batch attribute contributes zero to its range-based component. Profile coefficients weight terms by binary shifts. Higher scores come first, with equal scores ordered by URL hash. The peer’s own score appears in the request log for comparison.</p>
+    #(trace)#::<details><summary>RWI profile sent to peers</summary><pre>#[profile]#</pre></details>
+    <h3>Ranked pages (#[ranked]#)</h3>
+    #{results}#<article class="result">
+      <h4>#[rank]#. #[title]#</h4>
+      <p><code>#[url]#</code></p>
+      <p>#[snippet]#</p>
+      <p><strong>Score #[score]#</strong> · URL hash <code>#[hash]#</code> · source <code>#[source]#</code></p>
+      <details><summary>Ranking inputs</summary>
+        <p>Term hits #[hits]# · term frequency #[tf]# · word distance #[distance]# · batch host authority #[authority]#</p>
+        <pre>#[row]#</pre>
+      </details>
+    </article>#{/results}##(/trace)#
+    <details><summary>Word reference field guide</summary>
+      <dl>
+        <dt>Document</dt><dd><code>h</code> URL hash, <code>a</code> modification day, <code>d</code> document type, <code>l</code> language, <code>m</code> URL length, <code>n</code> URL components.</dd>
+        <dt>Text and links</dt><dd><code>u</code> words in title, <code>w</code> words in text, <code>p</code> phrases in text, <code>x</code> same-domain links, <code>y</code> other-domain links.</dd>
+        <dt>Word match</dt><dd><code>c</code> hit count, <code>t</code> position in text, <code>r</code> position in phrase, <code>o</code> phrase position, <code>i</code> word distance. <code>z</code> carries match flags, including title, URL and emphasized-text matches.</dd>
+      </dl>
+    </details>
+  </section>
+</main>
+</body>
+</html>

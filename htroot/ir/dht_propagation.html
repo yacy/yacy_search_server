@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DHT index propagation · YaCy</title>
+  <link rel="stylesheet" href="../env/bootstrap/css/bootstrap.min.css">
+  <style>
+    main { max-width: 96rem; margin: 2rem auto 5rem; padding: 0 1.5rem; }
+    section { margin-top: 2.5rem; }
+    code, pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+    summary { cursor: pointer; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>DHT index propagation</h1>
+  <p>Fetch one page and publish selected word references to its DHT peers. This administrator test sends live index updates. A previously unknown page is also stored in the local full-text index so that peers can request its metadata.</p>
+  <form action="dht_propagation.html" method="post">
+    <input type="hidden" name="transactionToken" value="#[transactionToken]#">
+    <div class="form-group">
+      <label for="url">Page URL</label>
+      <input class="form-control" id="url" name="url" type="url" placeholder="https://example.org/article" value="#[url]#" required>
+    </div>
+    <div class="form-group">
+      <label for="words">Search words</label>
+      <input class="form-control" id="words" name="words" type="text" maxlength="512" value="#[words]#" aria-describedby="word-help" required>
+      <p id="word-help" class="help-block">Enter words from the page body, title or headings. YaCy tokenizes the list, folds case and removes duplicates. Stopwords and terms found only in the URL or other metadata are excluded.</p>
+    </div>
+    <div class="checkbox">
+      <label><input type="checkbox" name="introduce" value="1" #(introduce)#::checked#(/introduce)#> Introduce this peer to each target before transfer</label>
+    </div>
+    <p class="help-block">Sends the local seed through YaCy’s normal hello handshake. A target can record a junior sender in its potential-peer directory even when its callback fails. Each hello tries one advertised address and can take up to 30 seconds. The transfer is attempted separately.</p>
+    <button class="btn btn-primary" type="submit">Fetch and distribute</button>
+  </form>
+  <p role="status"><strong>#[message]#</strong></p>
+
+  #(report)#::<section>
+    <h2>Fetched page</h2>
+    <p><strong>#[title]#</strong><br><code>#[url]#</code></p>
+    <p>URL hash <code>#[hash]#</code> · vertical partition <strong>#[partition]#</strong> · configured redundancy <strong>#[redundancy]#</strong></p>
+    <p>#[metadata]#</p>
+    #(resource)#::<details><summary>URL metadata available to peers on request</summary><pre>#[record]#</pre></details>#(/resource)#
+  </section>
+
+  <section>
+    <h2>Word references and targets</h2>
+    <p>The URL hash selects one vertical partition. Each matched word hash gives a ring position in that partition. YaCy’s distribution selector walks the ring for connected peers accepting remote index entries, using the normal minimum age of three days and this network’s redundancy.</p>
+    <div class="table-responsive"><table class="table table-condensed">
+      <thead><tr><th>Requested word</th><th>Decision</th><th>Word hash → partition start hash → peer hashes</th></tr></thead>
+      <tbody>#{terms}#<tr><td>#[term]#</td><td>#[status]#<br>#[attributes]#</td><td><code>#[route]#</code><br><code>#[row]#</code></td></tr>#{/terms}#</tbody>
+    </table></div>
+    <details><summary>Ranking attributes in a reference row</summary>
+      <dl>
+        <dt>Word match</dt><dd><code>c</code> is the hit count. <code>t</code>, <code>r</code> and <code>o</code> give the first text position, position within the phrase and phrase number. <code>i</code> is the word distance. <code>z</code> contains the word and document flags, including title, URL and emphasized matches.</dd>
+        <dt>Document</dt><dd><code>h</code> is the URL hash. <code>u</code>, <code>w</code> and <code>p</code> count title words, text words and phrases. <code>a</code> is the encoded modification day, <code>d</code> the document type and <code>l</code> the language.</dd>
+        <dt>URL and links</dt><dd><code>m</code> and <code>n</code> describe URL length and component count. <code>x</code> and <code>y</code> count same-domain and other-domain links. Receiving peers can rank search results from these attributes.</dd>
+      </dl>
+    </details>
+  </section>
+
+  <section>
+    <h2>Peer transfers (#[peers]#)</h2>
+    <p>For each peer, the lines below are the references submitted to the standard transfer routine after its local metadata check. Each line contains a word hash followed by its serialized ranking attributes. The peer receives the batch through <code>/yacy/transferRWI.html</code>. If it reports an unknown URL, YaCy supplies its indexed metadata through <code>/yacy/transferURL.html</code>.</p>
+    <p>An acknowledgment covers the protocol exchange. The protocol does not return individual storage receipts or expose the optional metadata exchange to this page. A failed batch may have reached the peer before the failure.</p>
+    #{peers}#<details open>
+      <summary><strong>#[peer]#</strong> · #[status]# · #[elapsed]# ms</summary>
+      #(hello)#::<p>Seed introduction · #[result]# · #[elapsed]# ms</p>#(/hello)#
+      <pre>#[payload]#</pre>
+    </details>#{/peers}#
+  </section>
+
+  #(stats)#::<section>
+    <h2>Distribution time</h2>
+    <p><strong>#[ok]# of #[attempted]#</strong> attempted peer transfers acknowledged, covering <strong>#[rows]#</strong> reference copies. A word replicated to two successful peers counts twice.</p>
+    <table class="table table-condensed">
+      <thead><tr><th>Distribution wall time</th><th>Fastest peer</th><th>Mean per peer</th><th>Slowest peer</th></tr></thead>
+      <tbody><tr><td>#[total]# ms</td><td>#[min]# ms</td><td>#[mean]# ms</td><td>#[max]# ms</td></tr></tbody>
+    </table>
+    <p>Peer times include the complete transfer call, including retries and any requested metadata. Failed calls are included. Distribution wall time also includes preparing the peer batches and any seed introductions.</p>
+  </section>#(/stats)#
+  <p>The complete run took #[elapsed]# ms including page loading, parsing and routing.</p>#(/report)#
+</main>
+</body>
+</html>

@@ -55,6 +55,7 @@ import net.yacy.http.servlets.TemplateProcessingException;
 import net.yacy.http.servlets.YaCyDefaultServlet;
 import net.yacy.ir.DHTRetrieval;
 import net.yacy.ir.DisplayedResultCrawler;
+import net.yacy.ir.RemoteSolrRetrieval;
 import net.yacy.ir.SearchCandidate;
 import net.yacy.ir.SearchExecution;
 import net.yacy.ir.SearchQuery;
@@ -69,12 +70,14 @@ import net.yacy.server.serverObjects;
 import net.yacy.server.serverSwitch;
 import net.yacy.server.servletProperties;
 import net.yacy.utils.crypt;
+import net.yacy.utils.nxTools;
 import net.yacy.visualization.ImageViewer;
 
 /** The HTML shell and same-origin snapshot feed for the IR search page. */
 public final class yacysearch {
-    private static final SearchExecution.Limits FEED_LIMITS = new SearchExecution.Limits(250, 10, 8, 4, 2);
+    private static final SearchExecution.Limits FEED_LIMITS = new SearchExecution.Limits(250, 10, 8, 4, 2, 4);
     private static final int FEED_BUDGET_MS = 8000;
+    private static final int DOCUMENT_URL_LABEL_LENGTH = 120; // Same display limit as the classic result item.
     private static SearchSessions sessions;
     private static Switchboard owner;
     private static EmbeddedSolrConnector connector;
@@ -199,6 +202,11 @@ public final class yacysearch {
         final boolean allowFeedPeers;
         final boolean polling = post.containsKey("run");
         final boolean display = post.containsKey("displayed");
+        final boolean extend = post.containsKey("more");
+        final long more = post.getLong("more", -1);
+        if (extend && (!polling || display || feed || !"json".equals(extension) || more < 0)) {
+            throw new TemplateProcessingException("Expected a JSON run and its nonnegative revision for more.", 400);
+        }
         if (display && (!polling || !"json".equals(extension))) throw new TemplateProcessingException("A JSON search run is required.", 400);
         if (display && !HeaderFramework.METHOD_POST.equals(header.getMethod())) throw new TemplateProcessingException("POST required.", 405);
         final Set<String> displayed = new HashSet<>();
@@ -233,10 +241,23 @@ public final class yacysearch {
             if (sessions != null) sessions.expire(now);
             if (polling) {
                 allowFeedPeers = false;
-                session = sessions == null ? null : sessions.get(post.get("run"), client, admin, globalAllowed);
-                if (session == null) {
+                final var cached = sessions == null ? null : sessions.get(post.get("run"), client, admin, globalAllowed);
+                if (cached == null) {
                     throw new TemplateProcessingException("This search has expired. Submit the query again.", 410);
                 }
+                final var page = extend ? cached.run().snapshot() : null;
+                if (page != null && page.revision() == more && page.hasMore()) {
+                    final boolean peers = admit(sb, header, client, admin, whitelist, cached.global());
+                    if (!peers && !page.moreSolr()) {
+                        if (sb.peers.sizeConnected() == 0) throw new TemplateProcessingException("No peers connected for the next page.", 503);
+                        throw new TemplateProcessingException("Peer search rate limit reached. Try again later.", 429);
+                    }
+                    try {
+                        session = sessions.nextPage(cached, more, peers);
+                    } catch (final RejectedExecutionException busy) {
+                        throw new TemplateProcessingException("Search workers are busy. Try again shortly.", 503);
+                    }
+                } else session = cached;
             } else {
                 if (!List.of("", "false", "off").contains(post.get("verify", "")) ||
                         !List.of("", "______").contains(post.get("constraint", ""))) {
@@ -260,31 +281,14 @@ public final class yacysearch {
                     if (collection.length() > 100) throw new IllegalArgumentException("Collection name exceeds 100 characters.");
                     query = new SearchQuery(text, parsed.clauses(), new SearchQuery.Filters(parsed.filters().site(),
                             lr.isEmpty() ? parsed.filters().language() : lr, type, post.getBoolean("strictContentDom"),
-                            collection.isEmpty() ? null : collection, "on".equals(post.get("indexof", ""))));
+                            collection.isEmpty() ? null : collection, "on".equals(post.get("indexof", "")), parsed.filters().filetype()));
                 } catch (final IllegalArgumentException e) {
                     throw new TemplateProcessingException(e.getMessage(), 400);
                 }
                 final String resource = post.get("resource", "global");
                 if (!"local".equals(resource) && !"global".equals(resource)) throw new TemplateProcessingException("Unknown search scope.", 400);
                 final boolean global = globalAllowed && "global".equals(resource);
-                boolean allowPeerWork = global && sb.peers.sizeConnected() > 0;
-                if (!admin && !whitelist && !header.accessFromLocalhost() && !sb.isIntranetMode() && !sb.isAllIPMode()) {
-                    final TreeSet<Long> history = sb.localSearchTracker.computeIfAbsent(client, k -> new TreeSet<>());
-                    synchronized (history) {
-                        final long t = System.currentTimeMillis();
-                        history.headSet(t - 600_000).clear();
-                        if (limited(sb, history, t, false)) throw new TemplateProcessingException("Search rate limit reached. Try again later.", 429);
-                        allowPeerWork &= !limited(sb, history, t, true);
-                        long key = t;
-                        while (!history.add(key)) key++;
-                    }
-                    if (sb.localSearchTracker.size() > 100) {
-                        sb.localSearchTracker.entrySet().removeIf(entry -> {
-                            final var times = entry.getValue();
-                            synchronized (times) { return times.isEmpty() || times.last() < System.currentTimeMillis() - 600_000; }
-                        });
-                    }
-                }
+                final boolean allowPeerWork = admit(sb, header, client, admin, whitelist, global);
                 if (connector == null || connector.isClosed()) throw new TemplateProcessingException("Embedded Solr is unavailable.", 503);
                 sb.localSearchLastAccess = System.currentTimeMillis();
                 final Map<String, String> extras = new HashMap<>();
@@ -310,8 +314,9 @@ public final class yacysearch {
                 if (execution == null || !extras.equals(storedFacets)) {
                     if (execution != null) execution.close();
                     storedFacets = Map.copyOf(extras);
-                    execution = new SearchExecution(new SolrRetrieval(connector, extras), new DHTRetrieval(sb),
-                            new SearchExecution.Limits(100, 10, 4, 4, 2), 8, 8);
+                    final var local = new SolrRetrieval(connector, extras);
+                    execution = new SearchExecution(local, new DHTRetrieval(sb), new RemoteSolrRetrieval(sb, local),
+                            new SearchExecution.Limits(100, 10, 8, 4, 2, 4), 8, 12);
                     sessions = new SearchSessions(execution);
                 }
                 try {
@@ -367,7 +372,7 @@ public final class yacysearch {
                 }
                 snapshot = next == session.run() ? first : next.awaitFinal((int) Math.max(0, TimeUnit.NANOSECONDS.toMillis(until - System.nanoTime())));
             } else {
-                snapshot = feed ? session.run().awaitFinal() : polling ? session.run().awaitUpdate(post.getLong("after", -1), 800) : session.run().awaitFirst(250);
+                snapshot = feed ? session.run().awaitFinal() : polling && !extend ? session.run().awaitUpdate(post.getLong("after", -1), 800) : session.run().awaitFirst(250);
             }
         } catch (final InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -383,6 +388,7 @@ public final class yacysearch {
         final JSONObject data = new JSONObject();
         data.put("run", session.handle()).put("revision", snapshot.revision()).put("state", snapshot.state().name());
         data.put("resource", session.global() ? "global" : "local");
+        data.put("hasMore", snapshot.hasMore()).put("solrOffset", snapshot.solrOffset()).put("remainingPrimary", snapshot.remainingPrimary());
         data.put("reportDisplayed", session.global() && sb.getConfigBool(SwitchboardConstants.REMOTESEARCH_RESULT_STORE, true));
         if (polling && snapshot.state() == SearchExecution.State.RUNNING && snapshot.revision() == post.getLong("after", -1)) {
             prop.put("payload", data.put("unchanged", true).toString());
@@ -390,33 +396,48 @@ public final class yacysearch {
         }
         final boolean full = ImageViewer.hasFullViewingRights(header, sb);
         final boolean showCache = sb.getConfigBool("search.result.show.cache", true);
+        data.put("positiveTerms", new JSONArray(session.query().positiveTerms()));
         final JSONArray hits = new JSONArray(), reports = new JSONArray();
         final Set<String> peerHashes = new TreeSet<>(snapshot.pendingPeers());
+        final SearchQuery.Domain domain = session.query().filters().domain();
+        final boolean documents = domain == SearchQuery.Domain.TEXT || domain == SearchQuery.Domain.ALL;
         for (final var hit : snapshot.hits()) {
             final var doc = hit.document();
             if (!visible(doc, excludedHosts)) continue;
             final JSONObject item = new JSONObject();
-            item.put("id", doc.urlHash()).put("url", Objects.toString(doc.url(), "")).put("title", doc.title());
+            final String url = doc.url().toString();
+            item.put("id", doc.urlHash()).put("url", url).put("title", doc.title());
+            if (documents && url.length() > DOCUMENT_URL_LABEL_LENGTH) {
+                item.put("urlLabel", nxTools.shortenURLString(doc.url().toASCIIString(), DOCUMENT_URL_LABEL_LENGTH));
+            }
             item.put("language", doc.language()).put("modified", Objects.toString(doc.modified(), "")).put("score", hit.score());
+            final var ranking = hit.ranking();
+            item.put("ranking", new JSONObject().put("coveredTerms", ranking.coveredTerms()).put("titleTerms", ranking.titleTerms())
+                    .put("exactTitle", ranking.exactTitle()).put("extraWords", ranking.extraWords() == null ? JSONObject.NULL : ranking.extraWords())
+                    .put("frequencyScore", ranking.frequencyScore()));
             item.put("snippet", doc.display().snippet()).put("mime", doc.display().mime()).put("bytes", doc.display().bytes());
+            final String passage = doc.display().resultPassage();
+            item.put("passage", passage.isEmpty() ? doc.metadataSummary() : passage);
             item.put("location", doc.display().coordinates()).put("facets", new JSONObject(doc.display().facets()));
             item.put("media", new JSONArray(doc.display().media()));
             if (showCache) item.put("cached", Cache.has(ASCII.getBytes(doc.urlHash())));
-            if (doc.url() != null && ("https".equals(doc.url().getScheme()) || "http".equals(doc.url().getScheme()))) {
+            if ("https".equals(doc.url().getScheme()) || "http".equals(doc.url().getScheme())) {
                 if (sb.getConfigBool("search.result.show.favicon", true)) {
                     item.put("favicon", imageUrl(doc.url().resolve("/favicon.ico").toString(), true, full));
                 }
                 final JSONObject previews = new JSONObject();
-                if (doc.display().mime().startsWith("image/")) previews.put(doc.url().toString(), imageUrl(doc.url().toString(), false, full));
-                if (session.query().filters().domain() == SearchQuery.Domain.IMAGE) for (final String url : doc.display().media()) {
-                    previews.put(url, imageUrl(url, false, full));
+                if (doc.display().mime().startsWith("image/")) previews.put(url, imageUrl(url, false, full));
+                if (domain == SearchQuery.Domain.IMAGE) for (final String image : doc.display().media()) {
+                    previews.put(image, imageUrl(image, false, full));
                 }
                 item.put("previews", previews);
             }
-            if (admin && doc.url() != null) item.put("encodedUrl", crypt.simpleEncode(doc.url().toString()));
+            if (admin) item.put("encodedUrl", crypt.simpleEncode(url));
             final JSONArray sources = new JSONArray();
+            final Set<String> reportedSources = new HashSet<>();
             for (final var source : hit.sources()) {
-                sources.put(source.equals(SearchCandidate.Source.LOCAL_SOLR) ? "local" : source.peerHash());
+                final String identity = source.peerHash() == null ? "local" : source.peerHash();
+                if (reportedSources.add(identity)) sources.put(identity);
                 if (source.peerHash() != null) peerHashes.add(source.peerHash());
             }
             hits.put(item.put("sources", sources));
@@ -460,6 +481,29 @@ public final class yacysearch {
         } catch (final MalformedURLException invalid) {
             return "";
         }
+    }
+
+    private static boolean admit(final Switchboard sb, final RequestHeader header, final String client,
+            final boolean admin, final boolean whitelist, final boolean global) {
+        boolean allowPeerWork = global && sb.peers.sizeConnected() > 0;
+        if (!admin && !whitelist && !header.accessFromLocalhost() && !sb.isIntranetMode() && !sb.isAllIPMode()) {
+            final TreeSet<Long> history = sb.localSearchTracker.computeIfAbsent(client, k -> new TreeSet<>());
+            synchronized (history) {
+                final long t = System.currentTimeMillis();
+                history.headSet(t - 600_000).clear();
+                if (limited(sb, history, t, false)) throw new TemplateProcessingException("Search rate limit reached. Try again later.", 429);
+                allowPeerWork &= !limited(sb, history, t, true);
+                long key = t;
+                while (!history.add(key)) key++;
+            }
+            if (sb.localSearchTracker.size() > 100) {
+                sb.localSearchTracker.entrySet().removeIf(entry -> {
+                    final var times = entry.getValue();
+                    synchronized (times) { return times.isEmpty() || times.last() < System.currentTimeMillis() - 600_000; }
+                });
+            }
+        }
+        return allowPeerWork;
     }
 
     private static boolean limited(final Switchboard sb, final TreeSet<Long> times, final long t, final boolean peers) {

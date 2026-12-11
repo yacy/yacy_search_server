@@ -26,7 +26,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.StringJoiner;
 import java.util.regex.Pattern;
 
 import net.yacy.cora.protocol.RequestHeader;
@@ -70,14 +69,7 @@ public final class searchfeed {
                 final String longText = passage.toLowerCase(Locale.ROOT);
                 if (!shortText.contains(longText)) description = longText.contains(shortText) ? passage : snippet + " … " + passage;
             }
-            if (description.isEmpty()) {
-                final StringJoiner metadata = new StringJoiner(" · ");
-                if (!topics.isEmpty()) metadata.add(String.join(", ", topics));
-                if (!doc.display().mime().isBlank()) metadata.add(doc.display().mime());
-                if (doc.language() != null && !doc.language().isBlank()) metadata.add(doc.language());
-                if (doc.bodyLength() != null && doc.bodyLength() > 0) metadata.add(doc.bodyLength() + " words");
-                description = metadata.toString();
-            }
+            if (description.isEmpty()) description = doc.metadataSummary();
             // RSS readers can interpret descriptions as HTML after parsing the XML.
             putText(prop, key + "description", preview ? description : CharacterCoding.unicode2xml(description, true));
             if (!preview) {
@@ -104,8 +96,10 @@ public final class searchfeed {
                 prop.put(key + "origin", local && remote ? "Local index + peers" : local ? "Local index" : "Peers");
             } else {
                 int sourceCount = 0;
+                final Set<String> sources = new LinkedHashSet<>();
                 for (final var source : hit.sources()) {
-                    prop.put(key + "sources_" + sourceCount++ + "_id", source.peerHash() == null ? "local" : source.peerHash());
+                    final String id = source.peerHash() == null ? "local" : source.peerHash();
+                    if (sources.add(id)) prop.put(key + "sources_" + sourceCount++ + "_id", id);
                 }
                 prop.put(key + "sources", sourceCount);
             }

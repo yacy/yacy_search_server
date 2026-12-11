@@ -47,7 +47,7 @@ public final class DisplayedResultCrawler {
     }
 
     public void submit(final DigestURL url, final SearchCandidate.Source source) throws IOException {
-        if (source.backend() != SearchCandidate.Backend.REMOTE_DHT
+        if (SearchCandidate.Source.LOCAL_SOLR.equals(source)
                 || (!url.isHTTP() && !url.isHTTPS()) || url.getUserInfo() != null
                 || !this.sb.getConfigBool(SwitchboardConstants.REMOTESEARCH_RESULT_STORE, true)) return;
         final byte[] urlHash = url.hash();

@@ -1,0 +1,31 @@
+id	domain	query	intent
+nav-yacy	text	YaCy	Find the official YaCy project or its documentation.
+nav-debian	text	Debian	Find the Debian project and its downloads.
+nav-osm	text	OpenStreetMap	Open the map or the official mapping project.
+nav-gutenberg	text	Projekt Gutenberg	Find a searchable collection of public-domain books.
+nav-apache	text	Apache Solr	Find the official Solr project or reference guide.
+amb-jaguar	text	Jaguar	Find information about the animal.
+amb-merkur	text	Merkur	Find information about the planet.
+amb-java	text	Java	Find travel or geographic information about the island.
+amb-python	text	Python	Find the programming language and its documentation.
+amb-bass	text	Bass	Find information about the musical instrument.
+rare-forelle	text	Hommingberger Gepardenforelle	Find an explanation of the German search-engine experiment.
+rare-solar	text	Solarkollektor Wirkungsgrad	Find an explanation of the efficiency of solar thermal collectors.
+rare-dht	text	distributed hash table replication	Find how replication works in a distributed hash table.
+rare-delta	text	Flussdelta Sedimenttransport	Find how sediment is transported and deposited in deltas.
+rare-rocket	text	orbital rocket engine comparison	Find a comparison of orbital rocket engines.
+phrase-free	text	"freie Software"	Find explanations of the term freie Software.
+phrase-space	text	"space exploration"	Find an overview or history of space exploration.
+phrase-open	text	"open data" Lizenz	Find licensing guidance for open data.
+phrase-dht	text	"distributed hash table"	Find a definition or implementation of a distributed hash table.
+phrase-rail	text	"öffentlicher Nahverkehr"	Find material about local public transport using the phrase.
+site-yacy	text	site:yacy.net search	Find search documentation on yacy.net.
+site-nasa	text	site:nasa.gov Mars	Find NASA information about Mars.
+site-wiki	text	site:de.wikipedia.org Photosynthese	Find a German Wikipedia article explaining photosynthesis.
+site-debian	text	site:debian.org installation	Find installation instructions from Debian.
+exclude-shop	text	Teleskop Spiegel -shop	Find technical information about telescope mirrors.
+image-mars	image	Mars Oberfläche	Find photographs of the Martian surface.
+image-delta	image	Flussdelta Luftbild	Find an aerial image showing the shape of a river delta.
+image-gothic	image	gotische Kathedrale	Find an image showing Gothic cathedral architecture.
+image-solar	image	Sonnenkollektor	Find a photograph or diagram of a solar thermal collector.
+image-map	image	historical world map	Find a historical world map one could inspect.
