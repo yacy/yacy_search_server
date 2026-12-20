@@ -46,12 +46,14 @@ import java.util.concurrent.atomic.AtomicLong;
 import net.yacy.cora.document.encoding.ASCII;
 import net.yacy.cora.document.id.DigestURL;
 import net.yacy.cora.order.Base64Order;
+import net.yacy.cora.order.CloneableIterator;
 import net.yacy.cora.protocol.ResponseHeader;
 import net.yacy.cora.storage.HandleSet;
 import net.yacy.cora.util.ConcurrentLog;
 import net.yacy.cora.util.SpaceExceededException;
 import net.yacy.kelondro.blob.ArrayStack;
 import net.yacy.kelondro.blob.Compressor;
+import net.yacy.kelondro.blob.ImmutableBLOB;
 import net.yacy.kelondro.blob.MapHeap;
 import net.yacy.kelondro.data.word.Word;
 import net.yacy.kelondro.index.RowHandleSet;
@@ -74,7 +76,7 @@ public final class Cache {
 
     private static MapHeap responseHeaderDB = null;
     private static Compressor fileDB = null;
-    private static ArrayStack fileDBunbuffered = null;
+    private static CacheStack fileDBunbuffered = null;
 
     private static volatile long maxCacheSize = Long.MAX_VALUE;
     
@@ -87,6 +89,57 @@ public final class Cache {
     private static File cachePath = null;
     private static String prefix;
     public static final ConcurrentLog log = new ConcurrentLog("HTCACHE");
+
+    /** Keep the existing two cache files, but rotate their entries together. */
+    private static final class CacheStack extends ArrayStack {
+        private final File headerFile;
+        private final MapHeap headers;
+        // Reuse the body footprint from the last rotation check rather than
+        // stat every segment a second time after writing each header.
+        private volatile long bodyBytes;
+
+        CacheStack(final File headerFile, final MapHeap headers) throws IOException {
+            super(new File(cachePath, FILE_DB_NAME), prefix, Base64Order.enhancedCoder,
+                    Word.commonHashLength, DEFAULT_BACKEND_BUFFER_SIZE, false, true);
+            this.headerFile = headerFile;
+            this.headers = headers;
+            setMaxSize(maxCacheSize);
+        }
+
+        boolean reserveHeader(final Map<String, String> header) {
+            // Rotate the old batch before the incoming body joins it. Only
+            // measure a second encoding for unusually header-heavy caches.
+            final long headerBytes = this.headerFile.length();
+            if (headerBytes <= maxCacheSize / 2) return true;
+            final int needed = this.headers.recordSize(header);
+            if (needed > maxCacheSize) return false;
+            if (headerBytes > maxCacheSize - needed) {
+                fileDB.flushAll();
+                executeLimits(maxCacheSize - needed);
+            }
+            return true;
+        }
+
+        @Override
+        public synchronized long length() {
+            this.bodyBytes = super.length();
+            return this.bodyBytes + this.headerFile.length();
+        }
+
+        @Override
+        protected void onEviction(final ImmutableBLOB segment) throws IOException {
+            final CloneableIterator<byte[]> keys = segment.keys(true, false);
+            try {
+                while (keys.hasNext()) this.headers.delete(keys.next());
+            } finally {
+                keys.close();
+            }
+            // A heap reuses gaps but does not immediately truncate the empty file.
+            synchronized (this.headers) {
+                if (this.headers.size() == 0) this.headers.clear();
+            }
+        }
+    }
 
     /**
      * @param htCachePath folder path for the cache
@@ -126,8 +179,7 @@ public final class Cache {
         }
         // open the cache file
         try {
-            fileDBunbuffered = new ArrayStack(new File(cachePath, FILE_DB_NAME), prefix, Base64Order.enhancedCoder, 12, DEFAULT_BACKEND_BUFFER_SIZE, false, true);
-            fileDBunbuffered.setMaxSize(maxCacheSize);
+            fileDBunbuffered = new CacheStack(dbfile, responseHeaderDB);
             fileDB = new Compressor(fileDBunbuffered, DEFAULT_COMPRESSOR_BUFFER_SIZE, lockTimeout, compressionLevel);
         } catch (final IOException e) {
             ConcurrentLog.logException(e);
@@ -135,8 +187,7 @@ public final class Cache {
             if (cachePath.exists()) {
                 cachePath.delete();
                 try {
-                    fileDBunbuffered = new ArrayStack(new File(cachePath, FILE_DB_NAME), prefix, Base64Order.enhancedCoder, 12, DEFAULT_BACKEND_BUFFER_SIZE, false, true);
-                    fileDBunbuffered.setMaxSize(maxCacheSize);
+                    fileDBunbuffered = new CacheStack(dbfile, responseHeaderDB);
                     fileDB = new Compressor(fileDBunbuffered, DEFAULT_COMPRESSOR_BUFFER_SIZE, lockTimeout, compressionLevel);
                 } catch (final IOException ee) {
                     ConcurrentLog.logException(e);
@@ -147,7 +198,10 @@ public final class Cache {
 
         // clean up the responseHeaderDB which cannot be cleaned the same way as the cache files.
         // We do this as a concurrent job only once after start-up silently
-        if (responseHeaderDB.size() != fileDB.size()) {
+        if (fileDB.size() == 0 && (responseHeaderDB.size() > 0 || dbfile.length() > 0)) {
+            // No body survived rotation. Even a fully deleted legacy heap can occupy space.
+            responseHeaderDB.clear();
+        } else if (responseHeaderDB.size() != fileDB.size()) {
             ConcurrentLog.warn("Cache", "file and metadata size is not equal, starting a cleanup thread...");
             Thread startupCleanup = new Thread("Cache startupCleanup") {
                 @Override
@@ -221,6 +275,7 @@ public final class Cache {
      * @param the new cache size in bytes
      */
     public static void setMaxCacheSize(final long newCacheSize) {
+        if (newCacheSize < maxCacheSize) fileDB.flushAll();
         maxCacheSize = newCacheSize;
         fileDBunbuffered.setMaxSize(maxCacheSize);
     }
@@ -261,8 +316,8 @@ public final class Cache {
      * close the databases
      */
     public static void close() {
-        responseHeaderDB.close();
         fileDB.close(true);
+        responseHeaderDB.close();
     }
 
     public static void store(final DigestURL url, final ResponseHeader responseHeader, final byte[] file) throws IOException {
@@ -271,6 +326,10 @@ public final class Cache {
         if (responseHeader.getXRobotsTag().contains("noarchive")) return; // don't cache, see http://noarchive.net/
         if (file == null) throw new IOException("Cache.store of url " + url.toNormalform(false) + " not possible: file == null");
         log.info("storing content of url " + url.toNormalform(false) + ", " + file.length + " bytes");
+
+        final HashMap<String, String> hm = new HashMap<>(responseHeader);
+        hm.put("@@URL", url.toNormalform(true));
+        if (!fileDBunbuffered.reserveHeader(hm)) return;
 
         // store the file
         try {
@@ -282,11 +341,12 @@ public final class Cache {
         }
 
         // store the response header into the header database
-        final HashMap<String, String> hm = new HashMap<String, String>();
-        hm.putAll(responseHeader);
-        hm.put("@@URL", url.toNormalform(true));
         try {
             responseHeaderDB.insert(url.hash(), hm);
+            // Many small bodies can still be buffered while their headers fill the cache.
+            if (fileDBunbuffered.headerFile.length() > maxCacheSize - fileDBunbuffered.bodyBytes) {
+                fileDB.flushAll();
+            }
         } catch (final Exception e) {
             fileDB.delete(url.hash());
             throw new IOException("Cache.store: cannot write to headerDB: " + e.getMessage());
