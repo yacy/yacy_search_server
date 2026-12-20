@@ -87,7 +87,7 @@ public class ArrayStackSSTableLifecycleTest {
              */
             final File secondSegment = stack.newBLOB(
                     new Date(System.currentTimeMillis() + 60_000L));
-            writeSecondSegment(secondSegment);
+            writeSegment(secondSegment);
             stack.mountBLOB(secondSegment, true);
 
             assertSegmentTypes(stack, HeapModifier.class, Heap.class);
@@ -168,6 +168,37 @@ public class ArrayStackSSTableLifecycleTest {
     }
 
     @Test
+    public void evictionRemovesFingerprintFilesOnlyForRetiredSegment() throws Exception {
+        final File directory = this.temporaryFolder.newFolder("array-stack-eviction");
+        final ArrayStack stack = newStack(directory);
+        try {
+            // Identical contents give both segments the same fingerprint, but different file names.
+            final long now = System.currentTimeMillis();
+            final File first = stack.newBLOB(new Date(now - 60_000L));
+            final File second = stack.newBLOB(new Date(now));
+            writeSegment(first);
+            writeSegment(second);
+            stack.mountBLOB(first, false);
+            stack.mountBLOB(second, false);
+            final String fingerprint = HeapReader.fingerprintFileHash(first);
+            final File index = HeapWriter.fingerprintIndexFile(first, fingerprint);
+            final File gaps = HeapWriter.fingerprintGapFile(first, fingerprint);
+            assertTrue(index.isFile());
+            assertTrue(gaps.isFile());
+
+            stack.setMaxSize(second.length());
+            assertFalse(first.exists());
+            assertFalse(index.exists());
+            assertFalse(gaps.exists());
+            assertTrue(HeapWriter.fingerprintIndexFile(second, fingerprint).isFile());
+            assertTrue(HeapWriter.fingerprintGapFile(second, fingerprint).isFile());
+            assertArrayEquals(container(ACTIVE_KEY, "600000000001"), stack.get(ACTIVE_KEY));
+        } finally {
+            stack.close(false);
+        }
+    }
+
+    @Test
     public void failedFingerprintPublishRestoresWritableHeap() throws Exception {
         final File directory = this.temporaryFolder.newFolder("array-stack-publish-failure");
         ArrayStack stack = new ArrayStack(
@@ -233,7 +264,7 @@ public class ArrayStackSSTableLifecycleTest {
         return blobs[0];
     }
 
-    private static void writeSecondSegment(final File target) throws Exception {
+    private static void writeSegment(final File target) throws Exception {
         final File temporary = new File(target.getParentFile(), target.getName() + ".prt");
         final HeapWriter writer = new HeapWriter(
                 temporary, target, KEY_LENGTH, NaturalOrder.naturalOrder, WRITE_BUFFER);
