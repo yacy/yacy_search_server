@@ -442,7 +442,7 @@ public class ArrayStack implements BLOB {
             ConcurrentLog.logException(e);
         } finally {
             oldest.blob.close(false);
-            FileUtils.deletedelete(oldest.location);
+            HeapWriter.delete(oldest.location);
         }
     }
 
