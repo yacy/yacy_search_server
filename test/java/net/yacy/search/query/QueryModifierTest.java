@@ -15,8 +15,8 @@ public class QueryModifierTest {
         final String[][] testdata = {
                 {"cats author:smith", "cats", "smith"},
                 {"cats author:(john smith)", "cats", "john smith"},
-                {"cats author:", "cats", ""}, // nothing after the colon
-                {"author:", "", ""}
+                {"cats author:", "cats", null}, // nothing after the colon
+                {"author:", "", null}
         };
 
         for (final String[] test : testdata) {

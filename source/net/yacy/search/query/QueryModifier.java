@@ -128,6 +128,7 @@ public class QueryModifier {
                 querystring = querystring.replace("author:" + this.author, "").replace("  ", " ").trim();
                 add("author:" + author);
             }
+            if (this.author.isEmpty()) this.author = null; // no author given, do not filter
         }
 
         // parse keyword
