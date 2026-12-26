@@ -833,56 +833,6 @@ Menu: System Administration > Advanced Settings > Debug/Analysis Settings==Ме�
 Add Navigators==Добавить навигаторы
 append==добавить
 max. items==макс. предметы
-#File: ConfigUpdate_p.html
-#---------------------------
-Manual System Update==Ручное обновление
-Current installed Release==Текущая установленная версия
-(unsigned)==(не подписано)
-(signed)==(подписано)
-"Download Release"=="Загрузить обновление"
-"Check for new Release"=="Проверить обновления"
-Downloaded Releases==Загруженные обновления
-No downloaded releases available for deployment.==Нет скачанных обновлений доступных для установки
-no&nbsp;automated installation on development environments==без автоматической установки на средах разработки
-"Install Release"=="Установить обновление"
-"Delete Release"=="Удалить обновление"
-Automatic Update==Автоматическое обновление
-check for new releases, download if available and restart with downloaded release==Проверить обновления, загрузить и перезапустить с новым обновлением
-"Check + Download + Install Release Now"=="Выполнить"
-No more recent release found.==Более нового обновления не обнаружено.
-Release will be installed. Please wait.==Идет установка нового обновления. Пожалуйста, подождите.
-Omitting update because this is a development environment.==Пропускаю обновление, потому что это версия для разработчиков.
-Automated System Update==Автоматическое обновление
-manual update==Ручное обновление
-no automatic look-up, updates can be made manually using this interface (see options above)==Обновление можно выполнить вручную на этой странице.
-automatic update==Автоматическое обновление
-updates are made within fixed cycles:==Обновление выполняется через установленный промежуток времени:
-Time between lookup==Время между проверками
-hours==часов
-Release blacklist==Черный список релизов
-Release type==Тип релиза
-only main releases==только финальные релизы
-any release including developer releases==любые обновления, включая версии для разработчиков
-Signed autoupdate:==Подписанные обновления
-only accept signed files==принимать только подписанные файлы
-"Submit"=="Применить"
-Accepted Changes.==Изменения приняты
-System Update Statistics==Статистика обновления системы
-Last System Lookup==Последняя проверка обновления
-never==никогда
-Last Release Download==Последняя загрузка обновления
-Last Deploy==Последнее обновление
-#-----------------------------
-
-System Update==Обновление системы
-This servlet can only be used on operating systems that are currently supported for deploy functions.==Этот сервлет можно использовать только в операционных системах, которые в настоящее время поддерживают функции развертывания.
-If you see this message this means that your operation system is not supported.==Если вы видите это сообщение, это означает, что ваша операционная система не поддерживается.
-(no signature)==(без подписи)
-Omitting update because an error occurred while trying to deploy the release.==Обновление пропущено, поскольку при попытке развертывания выпуска произошла ошибка.
-(regex on release number strings)==(регулярное выражение для строк номера выпуска)
-You installed YaCy with a package manager. To update YaCy, use the package manager:==Вы установили YaCy с помощью менеджера пакетов. Чтобы обновить YaCy, используйте менеджер пакетов:
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==обновление вручную:<br/>apt-get update &amp;&amp; apt-get установить Yacy
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==автоматическое обновление: добавьте следующую строку в /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes установить yacy
 #File: Connections_p.html
 #---------------------------
 Connection and Request Tracking==Отслеживание соединений и запросов
@@ -2159,7 +2109,6 @@ Absolute minimum==Абсолютный минимум
 Autoregulate==Автоматическое регулирование
 when absolute minimum limit has been reached.==когда достигнут абсолютный минимальный предел.
 The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :==Задача авторегулирования выполняет следующую последовательность операций и останавливается, как только свободное пространство на диске превышает установившееся значение:
-delete old releases==удалить старые выпуски
 delete logs==удалить журналы
 delete robots.txt table==удалить таблицу robots.txt
 delete news==удалить новость
@@ -2827,7 +2776,6 @@ or to set up a 'virtual server' in your router settings (often called DMZ).==и�
 Please be fair, contribute your own index to the global index.==Пожалуйста, примите участие в создании глобального поискового индекса.
 it as soon as possible and restart YaCy.==Потребуется перезапуск YaCy.
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==Индексирование остановлено! Если индексирование остановлено не вами, то проверьте свободное место на диске.
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==Вы можете загрузить самую последнюю версию программы. Нажмите здесь для установки этого обновления и перезапуска YaCy:
 You are running a server in senior mode and you support the global internet index,==Ваш узел является старшим и вы участвуете в создании глобального индекса интернета,
 You have a principal peer because you publish your seed-list to a public accessible server==Ваш узел является главным и вы можете публиковать свой сид-лист на публично-доступном сервере,
 If you need professional support, please write to==Если вам нужна профессиональная поддержка, пожалуйста, напишите
@@ -2837,8 +2785,6 @@ If you need professional support, please write to==Если вам нужна п
 "YaCy Websearch"=="YaCy Веб-поиск"
 "PerformanceGraph"=="График производительности"
 "banner"=="баннер"
-"Update YaCy"=="Обновление YaCy"
-"lock icon"=="значок замка"
 Your settings are _not_ protected!==Ваши настройки _не_ защищены!
 Your network configuration is in private mode. Your peer seed will not be published.==Конфигурация вашей сети находится в приватном режиме. Ваше исходное значение сверстника не будет опубликовано.
 Access is unrestricted from localhost (this includes administration features).==Доступ с локального хоста не ограничен (включая функции администрирования).
@@ -2912,9 +2858,6 @@ Re-Start==Перезапуск
 Shutdown==Неисправность
 or a==или
 Professional Support==Профессиональная поддержка
-YaCy will be restarted after installation.==YaCy будет перезапущен после установки.
-<b>The file you are trying to install is not located in the release directory.==<b>Файл, который вы пытаетесь установить, не находится в каталоге выпуска.
-You are in a development environment or the file you are trying to install is empty.==Вы находитесь в среде разработки или файл, который вы пытаетесь установить, пуст.
 #File: Supporter.html
 #---------------------------
 #"Please enter a comment to your link recommendation. (Your Vote is also considered without a comment.)"
@@ -3518,7 +3461,7 @@ Network Access==Монитор доступа к серверу
 ### FIRST STEPS ###
 First Steps==Первые шаги
 Use Case &amp; Account==Учётные записи и варианты использования
-RAM/Disk Usage &amp; Updates==Использование памяти и обновление системы
+RAM/Disk Usage==Использование памяти и диска
 System Status==Монитор производительности
 Peer-to-Peer Network==Сеть YaCy
 System Administration==Настройки системы
@@ -3601,9 +3544,8 @@ Access Rate Limitations==Ограничения скорости доступа
 Remote Search==Удаленный поиск
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==Использование памяти и обновление системы
+RAM/Disk Usage==Использование памяти и диска
 Web Cache==Вэб-кэш
-Download System Update==Обновление системы
 #---------------------------
 
 

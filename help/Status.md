@@ -59,7 +59,7 @@ The table explains values that an agent or script must set deliberately. Paramet
 Example request shape:
 
 ```http
-GET /Status.html?aquirerelease=...&ResetTraffic=...&continueCrawlJob=...&jobType=...&login=...
+GET /Status.html?ResetTraffic=...&continueCrawlJob=...&jobType=...&login=...
 ```
 
 ## What To Expect

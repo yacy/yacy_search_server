@@ -2509,149 +2509,6 @@
   </body>
 </file>
 
-<file original="ConfigUpdate_p.html"  source-language="en"  datatype="html">
-  <body>
-    <trans-unit id="613ab5b1" xml:space="preserve" approved="no" translate="yes">
-       <source>"Download Release"</source>
-    </trans-unit>
-    <trans-unit id="9951ec6c" xml:space="preserve" approved="no" translate="yes">
-       <source>"Check for new Release"</source>
-    </trans-unit>
-    <trans-unit id="64c2d642" xml:space="preserve" approved="no" translate="yes">
-       <source>"Install Release"</source>
-    </trans-unit>
-    <trans-unit id="dcabf76e" xml:space="preserve" approved="no" translate="yes">
-       <source>"Delete Release"</source>
-    </trans-unit>
-    <trans-unit id="3d25308" xml:space="preserve" approved="no" translate="yes">
-       <source>"Check + Download + Install Release Now"</source>
-    </trans-unit>
-    <trans-unit id="bfcc5088" xml:space="preserve" approved="no" translate="yes">
-       <source>"Submit"</source>
-    </trans-unit>
-    <trans-unit id="798247da" xml:space="preserve" approved="no" translate="yes">
-       <source>System Update</source>
-    </trans-unit>
-    <trans-unit id="5d032a67" xml:space="preserve" approved="no" translate="yes">
-       <source>Release will be installed. Please wait.</source>
-    </trans-unit>
-    <trans-unit id="3720ff93" xml:space="preserve" approved="no" translate="yes">
-       <source>This servlet can only be used on operating systems that are currently supported for deploy functions.</source>
-    </trans-unit>
-    <trans-unit id="d070ad29" xml:space="preserve" approved="no" translate="yes">
-       <source>If you see this message this means that your operation system is not supported.</source>
-    </trans-unit>
-    <trans-unit id="39f8520" xml:space="preserve" approved="no" translate="yes">
-       <source>Manual System Update</source>
-    </trans-unit>
-    <trans-unit id="de1ce3a" xml:space="preserve" approved="no" translate="yes">
-       <source>Current installed Release</source>
-    </trans-unit>
-    <trans-unit id="dfa24ac" xml:space="preserve" approved="no" translate="yes">
-       <source>(unsigned)</source>
-    </trans-unit>
-    <trans-unit id="b7a77765" xml:space="preserve" approved="no" translate="yes">
-       <source>(signed)</source>
-    </trans-unit>
-    <trans-unit id="1762ae25" xml:space="preserve" approved="no" translate="yes">
-       <source>Downloaded Releases</source>
-    </trans-unit>
-    <trans-unit id="4546f3a1" xml:space="preserve" approved="no" translate="yes">
-       <source>No downloaded releases available for deployment.</source>
-    </trans-unit>
-    <trans-unit id="7946d708" xml:space="preserve" approved="no" translate="yes">
-       <source>(no signature)</source>
-    </trans-unit>
-    <trans-unit id="6e68bad5" xml:space="preserve" approved="no" translate="yes">
-       <source>no&amp;nbsp;automated installation on development environments</source>
-    </trans-unit>
-    <trans-unit id="ad84e89e" xml:space="preserve" approved="no" translate="yes">
-       <source>Automatic Update</source>
-    </trans-unit>
-    <trans-unit id="e558cf9d" xml:space="preserve" approved="no" translate="yes">
-       <source>check for new releases, download if available and restart with downloaded release</source>
-    </trans-unit>
-    <trans-unit id="e7af0e9e" xml:space="preserve" approved="no" translate="yes">
-       <source>No more recent release found.</source>
-    </trans-unit>
-    <trans-unit id="58fd171b" xml:space="preserve" approved="no" translate="yes">
-       <source>Omitting update because this is a development environment.</source>
-    </trans-unit>
-    <trans-unit id="2588d5bc" xml:space="preserve" approved="no" translate="yes">
-       <source>Omitting update because an error occurred while trying to deploy the release.</source>
-    </trans-unit>
-    <trans-unit id="dd79d14a" xml:space="preserve" approved="no" translate="yes">
-       <source>Automated System Update</source>
-    </trans-unit>
-    <trans-unit id="83a38e63" xml:space="preserve" approved="no" translate="yes">
-       <source>manual update</source>
-    </trans-unit>
-    <trans-unit id="3b0c8066" xml:space="preserve" approved="no" translate="yes">
-       <source>no automatic look-up, updates can be made manually using this interface (see options above)</source>
-    </trans-unit>
-    <trans-unit id="165bb85e" xml:space="preserve" approved="no" translate="yes">
-       <source>automatic update</source>
-    </trans-unit>
-    <trans-unit id="52436475" xml:space="preserve" approved="no" translate="yes">
-       <source>updates are made within fixed cycles:</source>
-    </trans-unit>
-    <trans-unit id="cf8fb625" xml:space="preserve" approved="no" translate="yes">
-       <source>Time between lookup</source>
-    </trans-unit>
-    <trans-unit id="5edc70f" xml:space="preserve" approved="no" translate="yes">
-       <source>hours</source>
-    </trans-unit>
-    <trans-unit id="45569824" xml:space="preserve" approved="no" translate="yes">
-       <source>Release blacklist</source>
-    </trans-unit>
-    <trans-unit id="28cedb25" xml:space="preserve" approved="no" translate="yes">
-       <source>(regex on release number strings)</source>
-    </trans-unit>
-    <trans-unit id="912e97d3" xml:space="preserve" approved="no" translate="yes">
-       <source>Release type</source>
-    </trans-unit>
-    <trans-unit id="ab5d8a5f" xml:space="preserve" approved="no" translate="yes">
-       <source>only main releases</source>
-    </trans-unit>
-    <trans-unit id="9b858caa" xml:space="preserve" approved="no" translate="yes">
-       <source>any release including developer releases</source>
-    </trans-unit>
-    <trans-unit id="a8b81d1e" xml:space="preserve" approved="no" translate="yes">
-       <source>Signed autoupdate:</source>
-    </trans-unit>
-    <trans-unit id="d1c25e17" xml:space="preserve" approved="no" translate="yes">
-       <source>only accept signed files</source>
-    </trans-unit>
-    <trans-unit id="756a8624" xml:space="preserve" approved="no" translate="yes">
-       <source>Accepted Changes.</source>
-    </trans-unit>
-    <trans-unit id="c1271149" xml:space="preserve" approved="no" translate="yes">
-       <source>System Update Statistics</source>
-    </trans-unit>
-    <trans-unit id="9d75fca1" xml:space="preserve" approved="no" translate="yes">
-       <source>Last System Lookup</source>
-    </trans-unit>
-    <trans-unit id="63dca8c" xml:space="preserve" approved="no" translate="yes">
-       <source>never</source>
-    </trans-unit>
-    <trans-unit id="33b07ceb" xml:space="preserve" approved="no" translate="yes">
-       <source>Last Release Download</source>
-    </trans-unit>
-    <trans-unit id="8713e5b1" xml:space="preserve" approved="no" translate="yes">
-       <source>Last Deploy</source>
-    </trans-unit>
-    <trans-unit id="eb5a6dfa" xml:space="preserve" approved="no" translate="yes">
-       <source>You installed YaCy with a package manager. To update YaCy, use the package manager:</source>
-    </trans-unit>
-    <trans-unit id="422f1914" xml:space="preserve" approved="no" translate="yes">
-       <source>manual update:&lt;br/&gt;apt-get update &amp;amp;&amp;amp; apt-get install yacy</source>
-    </trans-unit>
-    <trans-unit id="bb95f367" xml:space="preserve" approved="no" translate="yes">
-       <source>automatic update: add the following line to /etc/crontab&lt;br/&gt;0 6 * * * root apt-get update &amp;amp;&amp;amp; apt-get -y --force-yes install yacy</source>
-    </trans-unit>
-  </body>
-</file>
-
 <file original="Connections_p.html"  source-language="en"  datatype="html">
   <body>
     <trans-unit id="a23473" xml:space="preserve" approved="no" translate="yes">
@@ -7593,9 +7450,6 @@
     <trans-unit id="c7ae1de1" xml:space="preserve" approved="no" translate="yes">
        <source>The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :</source>
     </trans-unit>
-    <trans-unit id="89841f7a" xml:space="preserve" approved="no" translate="yes">
-       <source>delete old releases</source>
-    </trans-unit>
     <trans-unit id="b9a70304" xml:space="preserve" approved="no" translate="yes">
        <source>delete logs</source>
     </trans-unit>
@@ -9359,12 +9213,6 @@
     <trans-unit id="3ffb6529" xml:space="preserve" approved="no" translate="yes">
        <source>"idea"</source>
     </trans-unit>
-    <trans-unit id="269b514f" xml:space="preserve" approved="no" translate="yes">
-       <source>"Update YaCy"</source>
-    </trans-unit>
-    <trans-unit id="a3e81d36" xml:space="preserve" approved="no" translate="yes">
-       <source>"lock icon"</source>
-    </trans-unit>
     <trans-unit id="3fe45c23" xml:space="preserve" approved="no" translate="yes">
        <source>"good"</source>
     </trans-unit>
@@ -9415,9 +9263,6 @@
     </trans-unit>
     <trans-unit id="5eab19df" xml:space="preserve" approved="no" translate="yes">
        <source>Crawling is paused! If the crawling was paused automatically, please check your disk space.</source>
-    </trans-unit>
-    <trans-unit id="a5e76b8a" xml:space="preserve" approved="no" translate="yes">
-       <source>You can download a more recent version of YaCy. Click here to install this update and restart YaCy:</source>
     </trans-unit>
     <trans-unit id="b3ffd33e" xml:space="preserve" approved="no" translate="yes">
        <source>You are running a server in senior mode and you support the global internet index,</source>
@@ -9617,15 +9462,6 @@
     </trans-unit>
     <trans-unit id="1b3b6d67" xml:space="preserve" approved="no" translate="yes">
        <source>If you can't reach YaCy's interface after 5 minutes restart failed.</source>
-    </trans-unit>
-    <trans-unit id="a12a584d" xml:space="preserve" approved="no" translate="yes">
-       <source>YaCy will be restarted after installation.</source>
-    </trans-unit>
-    <trans-unit id="ceb59aae" xml:space="preserve" approved="no" translate="yes">
-       <source>&lt;b&gt;The file you are trying to install is not located in the release directory.</source>
-    </trans-unit>
-    <trans-unit id="be24f222" xml:space="preserve" approved="no" translate="yes">
-       <source>You are in a development environment or the file you are trying to install is empty.</source>
     </trans-unit>
   </body>
 </file>
@@ -11035,8 +10871,8 @@
     <trans-unit id="3a75a81" xml:space="preserve" approved="no" translate="yes">
        <source>Filter &amp;amp; Blacklists</source>
     </trans-unit>
-    <trans-unit id="35a53d56" xml:space="preserve" approved="no" translate="yes">
-       <source>RAM/Disk Usage &amp;amp; Updates</source>
+    <trans-unit id="442eec0f" xml:space="preserve" approved="no" translate="yes">
+       <source>RAM/Disk Usage</source>
     </trans-unit>
     <trans-unit id="5f4a8d78" xml:space="preserve" approved="no" translate="yes">
        <source>Search Portal Integration</source>
@@ -11615,17 +11451,14 @@
 
 <file original="env/templates/submenuMaintenance.template"  source-language="en"  datatype="html">
   <body>
-    <trans-unit id="35a53d56" xml:space="preserve" approved="no" translate="yes">
-       <source>RAM/Disk Usage &amp;amp; Updates</source>
+    <trans-unit id="442eec0f" xml:space="preserve" approved="no" translate="yes">
+       <source>RAM/Disk Usage</source>
     </trans-unit>
     <trans-unit id="b2cb810" xml:space="preserve" approved="no" translate="yes">
        <source>Performance</source>
     </trans-unit>
     <trans-unit id="d9b3ef76" xml:space="preserve" approved="no" translate="yes">
        <source>Web Cache</source>
-    </trans-unit>
-    <trans-unit id="6bb16262" xml:space="preserve" approved="no" translate="yes">
-       <source>Download System Update</source>
     </trans-unit>
   </body>
 </file>

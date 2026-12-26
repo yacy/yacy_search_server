@@ -61,7 +61,7 @@ Page backend: `source/net/yacy/htroot/Performance_p.java`.
 | Endpoint | Method | Access | Backend |
 | --- | --- | --- | --- |
 | `/Performance_p.html` | `GET` | admin | `source/net/yacy/htroot/Performance_p.java` |
-| `/Steering.html` | `POST` | public or page-dependent | `source/net/yacy/htroot/Steering.java` |
+| `/Steering.html` | `POST` | admin | `source/net/yacy/htroot/Steering.java` |
 
 ### Parameter Guide
 
@@ -82,8 +82,7 @@ The table explains values that an agent or script must set deliberately. Paramet
 | `memoryAcceptDHT` | Minimum required. | Set only when this option is part of the intended request; otherwise omit it and let YaCy use the page default. |
 | `setObserver` | Steady-state minimum. | Changes stored data, configuration, or a running job. Use the authenticated action flow where required and verify the result. |
 | `crawlPauseRemotesearch` | User or account value. | Set only when this option is part of the intended request; otherwise omit it and let YaCy use the page default. |
-| `restart` | refresh graph. | Set only when this option is part of the intended request; otherwise omit it and let YaCy use the page default. |
-| `update` | Submit action that refreshes, updates, or applies the selected setting depending on the page. | Set only when this option is part of the intended request; otherwise omit it and let YaCy use the page default. |
+| `restart` | Restart the peer to apply new startup settings. | Submit only to `/Steering.html` with its transaction token. |
 
 Example request shape:
 

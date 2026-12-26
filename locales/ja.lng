@@ -889,56 +889,6 @@ append==追加する
 max. items==最大。アイテム
 #-----------------------------
 
-#File: ConfigUpdate_p.html
-#---------------------------
-"Download Release"=="リリースをダウンロードする"
-"Check for new Release"=="新しいリリースを確認する"
-"Install Release"=="リリースをインストールする"
-"Delete Release"=="リリースを削除する"
-"Check + Download + Install Release Now"=="確認 + ダウンロード + 直ぐにリリースをインストールする"
-"Submit"=="確定する"
-System Update==システムアップデート
-Release will be installed. Please wait.==リリースがインストールされます. どうぞお待ち下さい
-This servlet can only be used on operating systems that are currently supported for deploy functions.==このサーブレットは、デプロイ機能が現在サポートされているオペレーティング システムでのみ使用できます。
-If you see this message this means that your operation system is not supported.==このメッセージが表示された場合は、お使いのオペレーティング システムがサポートされていないことを意味します。
-Manual System Update==手動でのシステムの更新
-Current installed Release==現在のインストールされているリリース
-(unsigned)==(署名無し)
-(signed)==(署名有り)
-Downloaded Releases==ダウンロードされたリリース
-No downloaded releases available for deployment.==展開する為に利用可能なダウンロードされたリリースがありません.
-(no signature)==(サインなし)
-no&nbsp;automated installation on development environments==開発環境では自動化されたインストレーションはありません
-Automatic Update==自動更新
-check for new releases, download if available and restart with downloaded release==新しいリリースを確認し、もし利用可能ならばダウンロードしてからダウンロードされたリリースで再起動します
-No more recent release found.==これ以上新しいリリースは見つかりませんでした.
-Omitting update because this is a development environment.==これは開発環境ですので更新は省略します.
-Omitting update because an error occurred while trying to deploy the release.==リリースをデプロイしようとしたときにエラーが発生したため、更新を省略しました。
-Automated System Update==自動化されたシステムの更新
-manual update==手動での更新
-no automatic look-up, updates can be made manually using this interface (see options above)==自動的な検索がありません, 更新はこのインターフェース(上のオプションをご覧下さい)を使用する事で可能です.
-automatic update==自動更新
-updates are made within fixed cycles:==更新は一定の周期内で行われます:
-Time between lookup==検索までの時間
-hours==時間
-Release blacklist==リリースのブラックリスト
-(regex on release number strings)==(リリース番号文字列の正規表現)
-Release type==リリース タイプ
-only main releases==メイン リリースのみ
-any release including developer releases==開発者向けのリリースを含む全てのリリース
-Signed autoupdate:==署名有りの自動更新:
-only accept signed files==署名があるファイルだけを認める
-Accepted Changes.==承認された変更.
-System Update Statistics==システムの更新の統計情報
-Last System Lookup==最後のシステムの検索
-never==ありません
-Last Release Download==最後のリリースのダウンロード
-Last Deploy==最後の展開
-You installed YaCy with a package manager. To update YaCy, use the package manager:==パッケージ マネージャーを使用して YaCy をインストールしました。 YaCy を更新するには、パッケージ マネージャーを使用します。
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==手動アップデート:<br/>apt-get update &amp;&amp; apt-get install yacy
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==自動更新: 次の行を /etc/crontab<br/>0 に追加します 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy
-#-----------------------------
-
 #File: Connections_p.html
 #---------------------------
 Connection and Request Tracking==接続とリクエストの追跡
@@ -2703,7 +2653,6 @@ Absolute minimum==絶対最小値
 Autoregulate==自動調整
 when absolute minimum limit has been reached.==絶対的な最小制限に達したとき。
 The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :==自動調整タスクは次の一連の操作を実行し、ディスクの空き領域が定常状態の値を超えると停止します。
-delete old releases==古いリリースを削除する
 delete logs==ログを削除する
 delete robots.txt table==robots.txt テーブルを削除する
 delete news==ニュースを削除する
@@ -3344,8 +3293,6 @@ HTTP client Settings==HTTP クライアント設定
 "banner"=="バナー"
 "bad"=="悪い"
 "idea"=="アイデア"
-"Update YaCy"=="YaCy を更新"
-"lock icon"=="ロックアイコン"
 "good"=="良い"
 Log-in as administrator to see full status==全ての状態を見る為には管理者としてログ-インして下さい
 Welcome to YaCy!==YaCyへようこそ!
@@ -3363,7 +3310,6 @@ or to set up a 'virtual server' in your router settings (often called DMZ).==ま
 Please be fair, contribute your own index to the global index.==公平を期すために、独自のインデックスをグローバル インデックスに貢献してください。
 it as soon as possible and restart YaCy.==できるだけ早くそれを実行し、YaCy を再起動してください。
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==クロールは一時停止されています。クロールが自動的に一時停止された場合は、ディスク容量を確認してください。
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==YaCy のより新しいバージョンをダウンロードできます。ここをクリックしてこのアップデートをインストールし、YaCy を再起動します。
 You are running a server in senior mode and you support the global internet index,==サーバーをシニア モードで実行しており、グローバル インターネット インデックスをサポートしているとします。
 You have a principal peer because you publish your seed-list to a public accessible server==パブリックにアクセスできるサーバーにシードリストを公開するため、プリンシパルピアが存在します。
 If you need professional support, please write to==専門的なサポートが必要な場合は、下記までご連絡ください。
@@ -3435,9 +3381,6 @@ Professional Support==専門的なサポート
 Just a moment, please!==ちょっと待って下さい！
 Then YaCy will restart.==その後、YaCy が再起動します。
 If you can't reach YaCy's interface after 5 minutes restart failed.==5 分経っても YaCy のインターフェイスにアクセスできない場合は、再起動に失敗します。
-YaCy will be restarted after installation.==YaCy はインストール後に再起動されます。
-<b>The file you are trying to install is not located in the release directory.==<b>インストールしようとしているファイルはリリース ディレクトリにありません。
-You are in a development environment or the file you are trying to install is empty.==開発環境にいるか、インストールしようとしているファイルが空です。
 #-----------------------------
 
 #File: Supporter.html
@@ -3958,7 +3901,7 @@ Target Analysis==対象の解析
 Index Administration==索引の管理
 System Administration==システムの管理
 Filter &amp; Blacklists==フィルター &amp; ブラックリスト
-RAM/Disk Usage &amp; Updates==RAM/ストレージの使用方法 &amp; 更新
+RAM/Disk Usage==メモリとディスクの使用量
 Search Portal Integration==検索ポータルの統合
 Portal Configuration==ポータルの構成
 Portal Design==ポータルのデザイン
@@ -4184,10 +4127,9 @@ MediaWiki Dump==MediaWiki ダンプ
 
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==RAM/ストレージの使用方法 &amp; 更新
+RAM/Disk Usage==メモリとディスクの使用量
 Performance==パフォーマンス
 Web Cache==ウェブキャッシュ
-Download System Update==システムアップデートをダウンロード
 #-----------------------------
 
 #File: env/templates/submenuPortalConfiguration.template

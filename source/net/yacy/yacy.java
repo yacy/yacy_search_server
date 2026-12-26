@@ -76,7 +76,6 @@ import net.yacy.kelondro.util.MemoryControl;
 import net.yacy.kelondro.util.OS;
 import net.yacy.peers.Seed;
 import net.yacy.peers.operation.yacyBuildProperties;
-import net.yacy.peers.operation.yacyRelease;
 import net.yacy.search.Switchboard;
 import net.yacy.search.SwitchboardConstants;
 import net.yacy.server.serverSwitch;
@@ -137,6 +136,7 @@ public final class yacy {
      * {@link yacy#startup(String, long, long)} method.
      */
     private static Switchboard sb = null;
+    private static String restartParameters = "";
 
     /**
      * Starts up the whole application. Sets up all datastructures and starts
@@ -288,10 +288,6 @@ public final class yacy {
             mkdirIfNeseccary(shareDumpDefaultPath);
 
             migration.migrate(sb, oldVer, newRev);
-
-            // delete old release files
-            final int deleteOldDownloadsAfterDays = (int) sb.getConfigLong("update.deleteOld", 30);
-            yacyRelease.deleteOldDownloads(sb.releasePath, deleteOldDownloadsAfterDays );
 
             // start main threads
             final int port = sb.getLocalPort();
@@ -519,11 +515,39 @@ public final class yacy {
         submitPostURL(homePath, "Steering.html", "Terminate YaCy", post);
     }
 
-    public static void update(final File homePath) {
-        // start up
-        System.out.println(copyright);
-        System.out.println(hline);
-        submitURL(homePath, "ConfigUpdate_p.html?autoUpdate=", "Update YaCy to most recent version");
+    /** Start a helper that waits for the running peer to exit before relaunching it. */
+    public static void restart(final Switchboard peer) {
+        final File data = new File(peer.getDataPath(), "DATA");
+        final File scriptFile;
+        final String script;
+        if (OS.isWindows) {
+            final String starter = new File(data, "yacy.noconsole").exists() ? "startYACY.bat" : "startYACY_debug.bat";
+            scriptFile = new File(data, "restart.bat");
+            script = "@echo off\r\n"
+                    + "title YaCy restarter\r\n"
+                    + "cd /d \"" + data + "\"\r\n"
+                    + ":WAIT\r\n"
+                    + "ping -n 2 127.0.0.1 >nul\r\n"
+                    + "if exist yacy.running goto WAIT\r\n"
+                    + "cd /d \"" + peer.getAppPath() + "\"\r\n"
+                    + "start /MIN CMD /C " + starter + restartParameters + "\r\n";
+        } else if (OS.canExecUnix) {
+            scriptFile = new File(data, "restart.sh");
+            script = "#!/bin/sh\n"
+                    + "cd \"" + data + "\" || exit 1\n"
+                    + "while [ -f yacy.running ]; do sleep 1; done\n"
+                    + "cd \"" + peer.getAppPath() + "\" || exit 1\n"
+                    + "nohup ./startYACY.sh" + restartParameters + " > /dev/null\n";
+        } else {
+            return;
+        }
+        try {
+            OS.deployScript(scriptFile, script);
+            OS.execAsynchronous(scriptFile);
+            peer.terminate(10, "restart");
+        } catch (final IOException e) {
+            ConcurrentLog.severe("RESTART", "restart failed", e);
+        }
     }
 
     /**
@@ -585,42 +609,6 @@ public final class yacy {
             }
             RemoteInstance.closeConnectionManager();
 
-            System.exit(-1);
-        }
-
-        try {
-            HTTPClient.closeConnectionManager();
-        } catch (final InterruptedException e) {
-            e.printStackTrace();
-        }
-        RemoteInstance.closeConnectionManager();
-
-        // finished
-        ConcurrentLog.config("COMMAND-STEERING", "SUCCESSFULLY FINISHED COMMAND: " + processdescription);
-    }
-
-    private static void submitURL(final File homePath, final String path, final String processdescription) {
-        final Properties config = configuration("COMMAND-STEERING", homePath);
-
-        // read port
-        final int port = Integer.parseInt(config.getProperty(SwitchboardConstants.SERVER_PORT, "8090"));
-
-        // read password
-        String encodedPassword = (String) config.get(SwitchboardConstants.ADMIN_ACCOUNT_B64MD5);
-        if (encodedPassword == null) encodedPassword = ""; // not defined
-
-        // send 'wget' to web interface
-        try (final HTTPClient con = new HTTPClient(ClientIdentification.yacyInternetCrawlerAgent)) {
-            con.GETbytes("http://localhost:"+ port +"/" + path, config.getProperty(SwitchboardConstants.ADMIN_ACCOUNT_USER_NAME,"admin"), encodedPassword, false);
-            if (con.getStatusCode() > 199 && con.getStatusCode() < 300) {
-                ConcurrentLog.config("COMMAND-STEERING", "YACY accepted steering command: " + processdescription);
-
-            } else {
-                ConcurrentLog.severe("COMMAND-STEERING", "error response from YACY socket: " + con.getHttpResponse().getStatusLine());
-                System.exit(-1);
-            }
-        } catch (final IOException e) {
-            ConcurrentLog.severe("COMMAND-STEERING", "could not establish connection to YACY socket: " + e.getMessage());
             System.exit(-1);
         }
 
@@ -725,8 +713,7 @@ public final class yacy {
             if (args.length >= 1 && args[0].toLowerCase(Locale.ROOT).equals("-gui")) headless = false;
             System.setProperty("java.awt.headless", headless ? "true" : "false");
 
-            final StringBuilder s = new StringBuilder(); for (final String a: args) s.append(a).append(" ");
-            yacyRelease.startParameter = s.toString().trim();
+            restartParameters = args.length > 0 && "-gui".equalsIgnoreCase(args[0]) ? " " + String.join(" ", args) : "";
 
             // case for the application path if started normally with a jre command
             File applicationRoot = new File(System.getProperty("user.dir").replace('\\', '/'));
@@ -776,15 +763,6 @@ public final class yacy {
                     }
                 }
                 shutdown(dataRoot);
-            } else if ((args.length >= 1) && (args[0].toLowerCase(Locale.ROOT).equals("-update"))) {
-                // aut-update yacy
-                if (args.length == 2) {
-                    dataRoot = new File(args[1]);
-                    if(!dataRoot.isAbsolute()) {
-                        dataRoot = new File(System.getProperty("user.home").replace('\\', '/'), args[1]);
-                    }
-                }
-                update(dataRoot);
             } else if ((args.length >= 1) && (args[0].toLowerCase(Locale.ROOT).equals("-version"))) {
                 // show yacy version
                 System.out.println(copyright);
@@ -834,6 +812,9 @@ public final class yacy {
                     }
                     System.out.println();
                 }
+            } else if (args.length > 0 && args[0].startsWith("-")) {
+                System.err.println("Unknown option: " + args[0]);
+                System.exit(1);
             } else {
                 if (args.length == 1) {
                     applicationRoot= new File(args[0]);

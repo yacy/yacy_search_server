@@ -29,15 +29,12 @@
 
 package net.yacy.htroot;
 
-import java.io.File;
-
+import net.yacy.yacy;
 import net.yacy.cora.protocol.Domains;
 import net.yacy.cora.protocol.HeaderFramework;
 import net.yacy.cora.protocol.RequestHeader;
 import net.yacy.cora.util.ConcurrentLog;
 import net.yacy.data.TransactionManager;
-import net.yacy.kelondro.util.FileUtils;
-import net.yacy.peers.operation.yacyRelease;
 import net.yacy.search.Switchboard;
 import net.yacy.server.serverObjects;
 import net.yacy.server.serverSwitch;
@@ -91,33 +88,8 @@ public class Steering {
         if (post.containsKey("restart")) {
         	TransactionManager.checkPostTransaction(header, post);
             ConcurrentLog.info("STEERING", "restart request from " + requestIP);
-            yacyRelease.restart();
+            yacy.restart(sb);
             prop.put("info", "4");
-
-            return prop;
-        }
-
-        if (post.containsKey("update")) {
-        	TransactionManager.checkPostTransaction(header, post);
-            ConcurrentLog.info("STEERING", "update request from " + requestIP);
-            final boolean devenvironment = new File(sb.getAppPath(), ".git").exists();
-            final String releaseFileName = post.get("releaseinstall", "");
-            final File releaseFile = new File(sb.releasePath, releaseFileName);
-            if (FileUtils.isInDirectory(releaseFile, sb.releasePath)) {
-                if ((!devenvironment) && (releaseFileName.length() > 0) && (releaseFile.exists())) {
-                    if(yacyRelease.deployRelease(releaseFile)) {
-                    	prop.put("info", "5");
-                    	prop.putHTML("info_release", releaseFileName);
-                    } else {
-                    	prop.put("info", "7");
-                    	prop.putHTML("info_release", releaseFileName);
-                    }
-                } else {
-                	prop.put("info", "8");
-                }
-            } else {
-                prop.put("info", "6");
-            }
 
             return prop;
         }

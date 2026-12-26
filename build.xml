@@ -327,7 +327,6 @@
         <include name="stopYACY.sh"/>
         <include name="restartYACY.sh"/>
         <include name="killYACY.sh"/>
-        <include name="updateYACY.sh"/>
         <include name="restart.sh"/>
         <include name="reconfigureYACY.sh"/>
         <include name="startYACY.command"/>

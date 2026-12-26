@@ -899,56 +899,6 @@ append==dołącz
 max. items==maks. elementów
 #-----------------------------
 
-#File: ConfigUpdate_p.html
-#---------------------------
-"Download Release"=="Pobierz wersję"
-"Check for new Release"=="Sprawdź nową wersję"
-"Install Release"=="Zainstaluj wersję"
-"Delete Release"=="Usuń wersję"
-"Check + Download + Install Release Now"=="Sprawdź + pobierz + zainstaluj wersję teraz"
-"Submit"=="Zapisz"
-System Update==Aktualizacja systemu
-Release will be installed. Please wait.==Wersja zostanie zainstalowana. Poczekaj.
-This servlet can only be used on operating systems that are currently supported for deploy functions.==Ten serwlet może być używany tylko w systemach operacyjnych obecnie obsługiwanych dla funkcji instalacji.
-If you see this message this means that your operation system is not supported.==Jeśli widzisz ten komunikat, oznacza to, że Twój system operacyjny nie jest obsługiwany.
-Manual System Update==Ręczna aktualizacja systemu
-Current installed Release==Aktualnie zainstalowana wersja
-(unsigned)==(niepodpisana)
-(signed)==(podpisana)
-Downloaded Releases==Pobrane wersje
-No downloaded releases available for deployment.==Brak pobranych wersji dostępnych do instalacji.
-(no signature)==(brak podpisu)
-no&nbsp;automated installation on development environments==brak&nbsp;automatycznej instalacji w środowiskach deweloperskich
-Automatic Update==Automatyczna aktualizacja
-check for new releases, download if available and restart with downloaded release==sprawdź nowe wersje, pobierz jeśli dostępne i uruchom ponownie z pobraną wersją
-No more recent release found.==Nie znaleziono nowszej wersji.
-Omitting update because this is a development environment.==Pominięto aktualizację, ponieważ jest to środowisko deweloperskie.
-Omitting update because an error occurred while trying to deploy the release.==Pominięto aktualizację, ponieważ podczas instalacji wersji wystąpił błąd.
-Automated System Update==Automatyczna aktualizacja systemu
-manual update==aktualizacja ręczna
-no automatic look-up, updates can be made manually using this interface (see options above)==brak automatycznego sprawdzania, aktualizacje można wykonywać ręcznie za pomocą tego interfejsu (zobacz opcje powyżej)
-automatic update==aktualizacja automatyczna
-updates are made within fixed cycles:==aktualizacje wykonywane są w stałych cyklach:
-Time between lookup==Czas między sprawdzeniami
-hours==godzin
-Release blacklist==Czarna lista wersji
-(regex on release number strings)==(wyrażenie regularne dla numerów wersji)
-Release type==Typ wersji
-only main releases==tylko wersje główne
-any release including developer releases==dowolna wersja, w tym wersje deweloperskie
-Signed autoupdate:==Podpisana automatyczna aktualizacja:
-only accept signed files==akceptuj tylko podpisane pliki
-Accepted Changes.==Zmiany zaakceptowane.
-System Update Statistics==Statystyki aktualizacji systemu
-Last System Lookup==Ostatnie sprawdzenie systemu
-never==nigdy
-Last Release Download==Ostatnie pobranie wersji
-Last Deploy==Ostatnia instalacja
-You installed YaCy with a package manager. To update YaCy, use the package manager:==Zainstalowałeś YaCy za pomocą menedżera pakietów. Aby zaktualizować YaCy, użyj menedżera pakietów:
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==ręczna aktualizacja:<br/>apt-get update &amp;&amp; apt-get install yacy
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==automatyczna aktualizacja: dodaj następujący wiersz do /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy
-#-----------------------------
-
 #File: Connections_p.html
 #---------------------------
 Connection and Request Tracking==Śledzenie połączeń i żądań
@@ -2713,7 +2663,6 @@ Absolute minimum==Minimum bezwzględne
 Autoregulate==Autoreguluj
 when absolute minimum limit has been reached.==gdy osiągnięto bezwzględny limit minimalny.
 The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :==Zadanie autoregulacji wykonuje następującą sekwencję operacji, zatrzymując się, gdy wolne miejsce na dysku przekroczy wartość stanu ustalonego:
-delete old releases==usuń stare wersje
 delete logs==usuń logi
 delete robots.txt table==usuń tabelę robots.txt
 delete news==usuń aktualności
@@ -3354,8 +3303,6 @@ HTTP client Settings==Ustawienia klienta HTTP
 "banner"=="Baner"
 "bad"=="źle"
 "idea"=="Pomysł"
-"Update YaCy"=="Zaktualizuj YaCy"
-"lock icon"=="Ikona kłódki"
 "good"=="dobrze"
 Log-in as administrator to see full status==Zaloguj się jako administrator, aby zobaczyć pełny status
 Welcome to YaCy!==Witamy w YaCy!
@@ -3373,7 +3320,6 @@ or to set up a 'virtual server' in your router settings (often called DMZ).==lub
 Please be fair, contribute your own index to the global index.==Bądź fair i wnieś swój własny indeks do globalnego indeksu.
 it as soon as possible and restart YaCy.==to jak najszybciej i uruchom ponownie YaCy.
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==Crawlowanie jest wstrzymane! Jeśli crawlowanie zostało wstrzymane automatycznie, sprawdź miejsce na dysku.
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==Możesz pobrać nowszą wersję YaCy. Kliknij tutaj, aby zainstalować tę aktualizację i uruchomić ponownie YaCy:
 You are running a server in senior mode and you support the global internet index,==Uruchamiasz serwer w trybie senior i wspierasz globalny indeks internetowy,
 You have a principal peer because you publish your seed-list to a public accessible server==Masz peera principal, ponieważ publikujesz swoją listę seed na publicznie dostępnym serwerze
 If you need professional support, please write to==Jeśli potrzebujesz profesjonalnego wsparcia, napisz do
@@ -3445,9 +3391,6 @@ Professional Support==Profesjonalne wsparcie
 Just a moment, please!==Chwileczkę, proszę!
 Then YaCy will restart.==Następnie YaCy uruchomi się ponownie.
 If you can't reach YaCy's interface after 5 minutes restart failed.==Jeśli nie możesz uzyskać dostępu do interfejsu YaCy po 5 minutach, ponowne uruchomienie nie powiodło się.
-YaCy will be restarted after installation.==YaCy zostanie ponownie uruchomione po instalacji.
-<b>The file you are trying to install is not located in the release directory.==<b>Plik, który próbujesz zainstalować, nie znajduje się w katalogu wersji.
-You are in a development environment or the file you are trying to install is empty.==Znajdujesz się w środowisku deweloperskim lub plik, który próbujesz zainstalować, jest pusty.
 #-----------------------------
 
 #File: Supporter.html
@@ -3968,7 +3911,7 @@ Target Analysis==Analiza celu
 Index Administration==Administracja indeksem
 System Administration==Administracja systemem
 Filter &amp; Blacklists==Filtry &amp; czarne listy
-RAM/Disk Usage &amp; Updates==Wykorzystanie RAM/dysku &amp; aktualizacje
+RAM/Disk Usage==Wykorzystanie RAM/dysku
 Search Portal Integration==Integracja portalu wyszukiwania
 Portal Configuration==Konfiguracja portalu
 Portal Design==Wygląd portalu
@@ -4194,10 +4137,9 @@ MediaWiki Dump==Zrzut MediaWiki
 
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==Wykorzystanie RAM/dysku &amp; aktualizacje
+RAM/Disk Usage==Wykorzystanie RAM/dysku
 Performance==Wydajność
 Web Cache==Pamięć podręczna sieci
-Download System Update==Pobierz aktualizację systemu
 #-----------------------------
 
 #File: env/templates/submenuPortalConfiguration.template

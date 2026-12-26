@@ -884,56 +884,6 @@ append==संलग्न
 max. items==अधिकतम. सामान
 #-----------------------------
 
-#File: ConfigUpdate_p.html
-#---------------------------
-"Download Release"==" रिलीज डाउनलोड "
-"Check for new Release"==" नई रिलीज के लिए जाँच करें "
-"Install Release"==" इनस्टॉल रिलीज़  "
-"Delete Release"==" डिलीट रिलीज़ "
-"Check + Download + Install Release Now"==" चेक + डाउनलोड +  इनस्टॉल रिलीज़ नाउ "
-"Submit"==" सबमिट "
-System Update==सिस्टम का आधुनिकीकरण
-Release will be installed. Please wait.== रिलीज इनस्टॉल हो जाएगा. कृपया प्रतीक्षा करें.
-This servlet can only be used on operating systems that are currently supported for deploy functions.==इस सर्वलेट का उपयोग केवल उन ऑपरेटिंग सिस्टम पर किया जा सकता है जो वर्तमान में परिनियोजन कार्यों के लिए समर्थित हैं।
-If you see this message this means that your operation system is not supported.==यदि आपको यह संदेश दिखाई देता है तो इसका मतलब है कि आपका ऑपरेशन सिस्टम समर्थित नहीं है।
-Manual System Update== मैनुअल सिस्टम अपडेट
-Current installed Release== करंट इन्सटाल्ड रिलीज़
-(unsigned)==( उन्सिग्नेड)
-(signed)==(साइंड  )
-Downloaded Releases== डाउनलोड की गई रिलीज
-No downloaded releases available for deployment.== डेवलपमेंट के लिए कोई भी डाउनलोड रिलीज उपलब्ध नहीं है
-(no signature)==(कोई हस्ताक्षर नहीं)
-no&nbsp;automated installation on development environments== ऑटोमेटेड इंस्टालेशन के लिए डेवलपमेंट एन्विरोन्मेन्त्स
-Automatic Update== आटोमेटिक अपडेट
-check for new releases, download if available and restart with downloaded release== नई रिलीज के लिए जाँच करें, अगर उपलब्ध है डाउनलोड  करें और डाउनलोड की रिलीज के साथ रीस्टार्ट करे
-No more recent release found.== और अधिक हाल के रिलीज नहीं मिले.
-Omitting update because this is a development environment.== अपडेट छोड़ना पड़ेगा क्योंकि  यह एक डेवलपमेंट एनवायरनमेंट है
-Omitting update because an error occurred while trying to deploy the release.==अद्यतन को छोड़ा जा रहा है क्योंकि रिलीज़ को तैनात करने का प्रयास करते समय कोई त्रुटि उत्पन्न हुई।
-Automated System Update== ऑटोमेटेड सिस्टम अपडेट
-manual update== मैन्युअल अपडेट
-no automatic look-up, updates can be made manually using this interface (see options above)== आटोमेटिक लुक - उप नहीं है, इस इंटरफ़ेस का उपयोग करके अपडेट मैन्युअली किया जा सकता है  ( ऊपर विकल्प देखें).
-automatic update== आटोमेटिक  अपडेट
-updates are made within fixed cycles:== अपडेट तय साइकिल के भीतर बने हैं:
-Time between lookup== लुक - उप के बीच का समय
-hours== घंटे
-Release blacklist== रिलीज ब्लैकलिस्ट
-(regex on release number strings)==(रिलीज़ नंबर स्ट्रिंग्स पर रेगेक्स)
-Release type== रिलीज टाइप
-only main releases== केवल मुख्य रिलीज
-any release including developer releases== डेवलपर रिलीज सहित कोई भी रिलीज
-Signed autoupdate:== साइंड  ऑटो अपडेट:
-only accept signed files== केवल साइंड फाइलें हैं स्वीकार करते हैं
-Accepted Changes.== स्वीकृत परिवर्तन
-System Update Statistics== सिस्टम अपडेट स्टेटिस्टिक्स
-Last System Lookup== आखरी सिस्टम लुक अप
-never== कभी नहीं
-Last Release Download== आखरी रिलीज डाउनलोड
-Last Deploy== आखरी डेप्लोय
-You installed YaCy with a package manager. To update YaCy, use the package manager:==आपने पैकेज प्रबंधक के साथ YaCy स्थापित किया है। YaCy को अपडेट करने के लिए, पैकेज मैनेजर का उपयोग करें:
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==मैन्युअल अपडेट:<br/>apt-अपडेट प्राप्त करें &amp;&amp; उपयुक्त-इंस्टॉल करें yacy
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==स्वचालित अद्यतन: निम्न पंक्ति को /etc/crontab<br/>0 6 * * * रूट apt-get update &amp;&amp; apt-get -y --force-yes install yacy में जोड़ें
-#-----------------------------
-
 #File: Connections_p.html
 #---------------------------
 Connection and Request Tracking==कनेक्शन और अनुरोध ट्रैकिंग
@@ -2698,7 +2648,6 @@ Absolute minimum==बिल्कुल न्यूनतम
 Autoregulate==स्वत: नियमन
 when absolute minimum limit has been reached.==जब पूर्ण न्यूनतम सीमा पूरी हो गई हो.
 The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :==ऑटोरेग्यूलेशन कार्य संचालन के निम्नलिखित अनुक्रम को निष्पादित करता है, एक बार खाली स्थान डिस्क स्थिर-अवस्था मान से अधिक हो जाने पर रुक जाता है:
-delete old releases==पुरानी रिलीज़ हटाएँ
 delete logs==लॉग हटाएँ
 delete robots.txt table==robots.txt तालिका हटाएं
 delete news==समाचार हटाएं
@@ -3339,8 +3288,6 @@ HTTP client Settings==HTTP क्लाइंट सेटिंग्स
 "banner"=="बैनर"
 "bad"=="खराब"
 "idea"=="विचार"
-"Update YaCy"=="अपडेट करें YaCy"
-"lock icon"=="लॉक आइकन"
 "good"=="अच्छा"
 Log-in as administrator to see full status==पूरी स्थिति देखने के लिए व्यवस्थापक के रूप में लॉग-इन करें
 Welcome to YaCy!==YaCy में आपका स्वागत है!
@@ -3358,7 +3305,6 @@ or to set up a 'virtual server' in your router settings (often called DMZ).==य
 Please be fair, contribute your own index to the global index.==कृपया निष्पक्ष रहें, वैश्विक सूचकांक में अपना स्वयं का सूचकांक योगदान करें।
 it as soon as possible and restart YaCy.==इसे यथाशीघ्र करें और YaCy को पुनः आरंभ करें।
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==क्रॉलिंग रोक दी गई है! यदि क्रॉलिंग स्वचालित रूप से रोक दी गई थी, तो कृपया अपना डिस्क स्थान जांचें।
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==आप YaCy का नवीनतम संस्करण डाउनलोड कर सकते हैं। इस अद्यतन को स्थापित करने और YaCy को पुनरारंभ करने के लिए यहां क्लिक करें:
 You are running a server in senior mode and you support the global internet index,==आप सीनियर मोड में सर्वर चला रहे हैं और आप वैश्विक इंटरनेट इंडेक्स का समर्थन करते हैं,
 You have a principal peer because you publish your seed-list to a public accessible server==आपके पास एक प्रमुख सहकर्मी है क्योंकि आप अपनी बीज-सूची को सार्वजनिक सुलभ सर्वर पर प्रकाशित करते हैं
 If you need professional support, please write to==यदि आपको पेशेवर सहायता की आवश्यकता है, तो कृपया लिखें
@@ -3430,9 +3376,6 @@ Professional Support==व्यावसायिक सहायता
 Just a moment, please!==बस एक क्षण्ा!
 Then YaCy will restart.==फिर YaCy पुनः प्रारंभ होगा.
 If you can't reach YaCy's interface after 5 minutes restart failed.==यदि आप 5 मिनट के बाद पुनः आरंभ विफल होने पर YaCy के इंटरफ़ेस तक नहीं पहुंच पाते हैं।
-YaCy will be restarted after installation.==YaCy इंस्टालेशन के बाद पुनः प्रारंभ किया जाएगा।
-<b>The file you are trying to install is not located in the release directory.==<b>जिस फ़ाइल को आप इंस्टॉल करने का प्रयास कर रहे हैं वह रिलीज़ निर्देशिका में स्थित नहीं है।
-You are in a development environment or the file you are trying to install is empty.==आप एक विकास परिवेश में हैं या जिस फ़ाइल को आप इंस्टॉल करने का प्रयास कर रहे हैं वह खाली है।
 #-----------------------------
 
 #File: Supporter.html
@@ -3953,7 +3896,7 @@ Target Analysis==लक्ष्य विश्लेषण
 Index Administration==सूचकांक प्रशासन
 System Administration==सिस्टम प्रशासन
 Filter &amp; Blacklists==&amp; ब्लैकलिस्ट फ़िल्टर करें
-RAM/Disk Usage &amp; Updates==RAM/Disk उपयोग &amp; अद्यतन
+RAM/Disk Usage==RAM और डिस्क का उपयोग
 Search Portal Integration==खोज पोर्टल एकीकरण
 Portal Configuration==पोर्टल विन्यास
 Portal Design==पोर्टल डिज़ाइन
@@ -4179,10 +4122,9 @@ MediaWiki Dump==मीडियाविकि डंप
 
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==RAM/Disk उपयोग &amp; अद्यतन
+RAM/Disk Usage==RAM और डिस्क का उपयोग
 Performance==प्रदर्शन
 Web Cache==वेब कैश
-Download System Update==सिस्टम अपडेट डाउनलोड करें
 #-----------------------------
 
 #File: env/templates/submenuPortalConfiguration.template

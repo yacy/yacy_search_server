@@ -249,15 +249,14 @@ public class migration {
 
     public static void migrateSwitchConfigSettings(final Switchboard sb) {
 
-        // migration for additional parser settings
-        String value = "";
         //Locales in DATA, because DATA must be writable, htroot not.
         if(sb.getConfig("locale.translated_html", "DATA/LOCALE/htroot").equals("htroot/locale")){
         	sb.setConfig("locale.translated_html", "DATA/LOCALE/htroot");
         }
 
         // migration for blacklists
-        if ((value = sb.getConfig("proxyBlackListsActive","")).length() > 0) {
+        final String value = sb.getConfig("proxyBlackListsActive", "");
+        if (!value.isEmpty()) {
             sb.setConfig("proxy.BlackLists", value);
             sb.setConfig("crawler.BlackLists", value);
             sb.setConfig("dht.BlackLists", value);
@@ -269,16 +268,10 @@ public class migration {
         }
 
         // migration of http specific crawler settings
-        if ((value = sb.getConfig("crawler.acceptLanguage","")).length() > 0) {
+        if (!sb.getConfig("crawler.acceptLanguage", "").isEmpty()) {
             sb.setConfig("crawler.http.acceptEncoding", sb.getConfig("crawler.acceptEncoding","gzip,deflate"));
             sb.setConfig("crawler.http.acceptLanguage", sb.getConfig("crawler.acceptLanguage","en-us,en;q=0.5"));
             sb.setConfig("crawler.http.acceptCharset",  sb.getConfig("crawler.acceptCharset","ISO-8859-1,utf-8;q=0.7,*;q=0.7"));
-        }
-
-        // patch the blacklist because of a release strategy change from 0.7 and up
-        if ((value = sb.getConfig("update.blacklist","")).equals("....[123]")) {
-            value = ""; // no default (remove prev. setting "...[123]" as it hits "1.71" release, added 2014-04-13)
-            sb.setConfig("update.blacklist", value);
         }
     }
     

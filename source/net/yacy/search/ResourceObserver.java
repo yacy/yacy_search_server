@@ -38,7 +38,6 @@ import net.yacy.kelondro.data.word.WordReference;
 import net.yacy.kelondro.rwi.IndexCell;
 import net.yacy.kelondro.util.MemoryControl;
 import net.yacy.peers.NewsPool;
-import net.yacy.peers.operation.yacyRelease;
 import net.yacy.search.query.SearchEventCache;
 
 public class ResourceObserver {
@@ -109,8 +108,6 @@ public class ResourceObserver {
         if ((this.normalizedDiskFree == Space.EXHAUSTED && this.sb.getConfigBool(SwitchboardConstants.RESOURCE_DISK_FREE_AUTOREGULATE, SwitchboardConstants.RESOURCE_DISK_FREE_AUTOREGULATE_DEFAULT)) ||
             (this.normalizedDiskUsed == Space.EXHAUSTED && this.sb.getConfigBool(SwitchboardConstants.RESOURCE_DISK_USED_AUTOREGULATE, SwitchboardConstants.RESOURCE_DISK_USED_AUTOREGULATE_DEFAULT))) {
             shrinkmethods: while (true /*this is not a loop, just a construct that we can leave with a break*/) {
-                // delete old releases
-                if (yacyRelease.deleteOldDownloads(sb.releasePath, 1)) log.warn("DISK SPACE EXHAUSTED - deleting downloaded releases files");
                 if (getNormalizedDiskFree() == Space.AMPLE && getNormalizedDiskUsed(false) == Space.AMPLE) break;
 
                 // clear HTCACHE

@@ -901,56 +901,6 @@ append==eklemek
 max. items==maks. öğeler
 #-----------------------------
 
-#File: ConfigUpdate_p.html
-#---------------------------
-"Download Release"=="Sürümü İndir"
-"Check for new Release"=="Yeni Sürümü kontrol edin"
-"Install Release"=="Sürümü Yükle"
-"Delete Release"=="Sürümü Sil"
-"Check + Download + Install Release Now"=="Kontrol Et + İndir + Şimdi Sürümü Yükle"
-"Submit"=="Gönder"
-System Update==Sistem Güncellemesi
-Release will be installed. Please wait.==Sürüm kurulacak. Lütfen bekleyin.
-This servlet can only be used on operating systems that are currently supported for deploy functions.==Bu sunucu uygulaması yalnızca şu anda dağıtım işlevleri için desteklenen işletim sistemlerinde kullanılabilir.
-If you see this message this means that your operation system is not supported.==Bu mesajı görüyorsanız bu, işletim sisteminizin desteklenmediği anlamına gelir.
-Manual System Update==Manuel Sistem Güncellemesi
-Current installed Release==Mevcut yüklü Sürüm
-(unsigned)==(imzasız)
-(signed)==(imzalı)
-Downloaded Releases==İndirilen Sürümler
-No downloaded releases available for deployment.==Dağıtım için indirilmiş sürüm yok.
-(no signature)==(imza yok)
-no&nbsp;automated installation on development environments==no&nbsp;geliştirme ortamlarında otomatik kurulum
-Automatic Update==Otomatik Güncelleme
-check for new releases, download if available and restart with downloaded release==yeni sürümleri kontrol edin, varsa indirin ve indirilen sürümle yeniden başlatın
-No more recent release found.==Başka yeni sürüm bulunamadı.
-Omitting update because this is a development environment.==Bu bir geliştirme ortamı olduğundan güncelleme atlanıyor.
-Omitting update because an error occurred while trying to deploy the release.==Sürümü dağıtmaya çalışırken bir hata oluştuğundan güncelleme atlanıyor.
-Automated System Update==Otomatik Sistem Güncellemesi
-manual update==manuel güncelleme
-no automatic look-up, updates can be made manually using this interface (see options above)==otomatik arama yok, güncellemeler bu arayüz kullanılarak manuel olarak yapılabilir (yukarıdaki seçeneklere bakın)
-automatic update==otomatik güncelleme
-updates are made within fixed cycles:==güncellemeler sabit döngüler dahilinde yapılır:
-Time between lookup==Aramalar arasındaki süre
-hours==saat
-Release blacklist==Kara listeyi yayınla
-(regex on release number strings)==(sürüm numarası dizelerinde normal ifade)
-Release type==Sürüm türü
-only main releases==yalnızca ana sürümler
-any release including developer releases==geliştirici sürümleri de dahil olmak üzere herhangi bir sürüm
-Signed autoupdate:==İmzalı otomatik güncelleme:
-only accept signed files==yalnızca imzalı dosyaları kabul et
-Accepted Changes.==Değişiklikler Kabul Edildi.
-System Update Statistics==Sistem Güncelleme İstatistikleri
-Last System Lookup==Son Sistem Araması
-never==Asla
-Last Release Download==Son Sürümü İndir
-Last Deploy==Son Dağıtım
-You installed YaCy with a package manager. To update YaCy, use the package manager:==YaCy ürününü bir paket yöneticisiyle yüklediniz. YaCy'yi güncellemek için paket yöneticisini kullanın:
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==manuel güncelleme:<br/>apt-get güncelleme &amp;&amp; apt-get install yacy
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==otomatik güncelleme: /etc/crontab<br/>0'a aşağıdaki satırı ekleyin 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy
-#-----------------------------
-
 #File: Connections_p.html
 #---------------------------
 Connection and Request Tracking==Bağlantı ve İstek Takibi
@@ -2715,7 +2665,6 @@ Absolute minimum==Mutlak minimum
 Autoregulate==Otomatik düzenleme
 when absolute minimum limit has been reached.==mutlak minimum sınıra ulaşıldığında.
 The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :==Otomatik düzenleme görevi, boş alan diski kararlı durum değerinin üzerine çıktığında durarak aşağıdaki işlem dizisini gerçekleştirir:
-delete old releases==eski yayınları sil
 delete logs==günlükleri sil
 delete robots.txt table==robots.txt tablosunu sil
 delete news==haberleri sil
@@ -3356,8 +3305,6 @@ HTTP client Settings==HTTP istemci Ayarları
 "banner"=="afiş"
 "bad"=="kötü"
 "idea"=="fikir"
-"Update YaCy"=="YaCy Güncellemesi"
-"lock icon"=="kilit simgesi"
 "good"=="iyi"
 Log-in as administrator to see full status==Tam durumu görmek için yönetici olarak giriş yapın
 Welcome to YaCy!==YaCy'ye hoş geldiniz!
@@ -3375,7 +3322,6 @@ or to set up a 'virtual server' in your router settings (often called DMZ).==vey
 Please be fair, contribute your own index to the global index.==Lütfen adil olun, kendi dizinizi küresel dizine katkıda bulunun!
 it as soon as possible and restart YaCy.==mümkün olan en kısa sürede düzeltin ve YaCy'yi yeniden başlatın.
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==Tarama durduruldu! Eğer tarama otomatik olarak durdurulmuşsa, lütfen disk alanınızı kontrol edin.
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==Daha yeni bir YaCy sürümünü indirebilirsiniz. Bu güncellemeyi kurmak ve YaCy'yi yeniden başlatmak için buraya tıklayın:
 You are running a server in senior mode and you support the global internet index,==Küçük yaşlı modunda bir sunucu çalıştırıyorsunuz ve küresel internet dizinine destek veriyorsunuz,
 You have a principal peer because you publish your seed-list to a public accessible server==Tohum listenizi bir halka açık sunucuya yayınladığınız için bir başlıca eşe sahipsiniz,
 If you need professional support, please write to==Profesyonel destek gerekiyorsa, lütfen yazın
@@ -3447,9 +3393,6 @@ Professional Support==Profesyonel Destek
 Just a moment, please!==Bir dakika, lütfen!
 Then YaCy will restart.==Ardından YaCy yeniden başlatılacak.
 If you can't reach YaCy's interface after 5 minutes restart failed.==5 dakika sonra YaCy arayüzüne ulaşamıyorsanız, yeniden başlatma başarısız oldu demektir.
-YaCy will be restarted after installation.==YaCy kurulumdan sonra yeniden başlatılacak.
-<b>The file you are trying to install is not located in the release directory.==<b>Kurmaya çalıştığınız dosya sürüm dizininde bulunmuyor.
-You are in a development environment or the file you are trying to install is empty.==Bir geliştirme ortamındasınız veya yüklemeye çalıştığınız dosya boş.
 #-----------------------------
 
 #File: Supporter.html
@@ -3970,7 +3913,7 @@ Target Analysis==Hedef Analizi
 Index Administration==Dizin Yönetimi
 System Administration==Sistem Yönetimi
 Filter &amp; Blacklists==&amp; Kara Listeleri Filtrele
-RAM/Disk Usage &amp; Updates==RAM/Disk Kullanım &amp; Güncellemeler
+RAM/Disk Usage==RAM/Disk Kullanımı
 Search Portal Integration==Arama Portalı Entegrasyonu
 Portal Configuration==Portal Yapılandırması
 Portal Design==Portal Tasarımı
@@ -4196,10 +4139,9 @@ MediaWiki Dump==MediaWiki Dökümü
 
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==RAM/Disk Kullanım &amp; Güncellemeler
+RAM/Disk Usage==RAM/Disk Kullanımı
 Performance==Performans
 Web Cache==Web Önbelleği
-Download System Update==Sistem Güncellemesini İndirin
 #-----------------------------
 
 #File: env/templates/submenuPortalConfiguration.template

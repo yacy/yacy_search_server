@@ -156,37 +156,6 @@ network.unit.agent =
 # A distinct general setting is available to control whether https sould be used for remote search queries : remotesearch.https.preferred
 network.unit.protocol.https.preferred = false
 
-# Update process properties
-# The update server location is given in the network.unit.definition,
-# but the settings for update processing and cycles are individual.
-# the update process can be either 'manual' (no automatic lookup for new versions),
-# 'guided' (automatic lookup, but user is asked before update is performed',
-# or 'auto' (whenever an update is available, the update is loaded and installed)
-update.process = manual
-# the cycle value applies only if the process is automatic or guided. The value means hours.
-# There is currently a fixed minimum number of hours of 24 hours for updates
-update.cycle = 168
-# a version number blacklist can restrict automatic or guided updates to a specific
-# range of version numbers. The restriction is done with a blacklist (standard regexpr)
-# It is recommended to set this list to low developer version numbers
-update.blacklist = 
-# a update can also restricted with a concept property, which can decide if an
-# update is only valid if it either is a main release or any release including new development releases
-# Valid keywords are 'main' and 'any'
-update.concept = any
-# the following values are set automatically:
-# the lookup time when the last time a lookup to the network update server(s) where done 
-update.time.lookup = 0
-# the download time when the last time a release was downloaded
-update.time.download = 0
-# the deploy time when the last update was done; milliseconds since epoch
-update.time.deploy = 0
-# delete old downloaded files after this amount of days to free disk space
-# the latest release is always kept
-update.deleteOld = 30
-# only install sign files
-update.onlySignedFiles = 1
-
 # restart-option
 # a peer can be re-started periodically
 # restart.process can be either 'off' (no automatic restart) or 'time' (time- rule-based, see below)
@@ -334,9 +303,6 @@ vocabularies.matchLinkedData.names =
 # containing texts to teach a bayesian filter. One of the files must be named 'negative.txt'.
 # The text files can be created with the Export functionality using the option "Only Text".
 classification = DATA/CLASSIFICATION
-
-# storage place for new releases
-releases = DATA/RELEASE
 
 # the following mime-types are a blacklist for indexing:
 # parser.mime.deny: specifies mime-types that shall not be indexed

@@ -894,56 +894,6 @@ append==προσαρτώ
 max. items==μέγ. είδη
 #-----------------------------
 
-#File: ConfigUpdate_p.html
-#---------------------------
-"Download Release"=="Λήψη έκδοσης"
-"Check for new Release"=="Ελέγξτε για νέα Έκδοση"
-"Install Release"=="Εγκαταστήστε το Release"
-"Delete Release"=="Διαγραφή Έκδοσης"
-"Check + Download + Install Release Now"=="Ελέγξτε + Λήψη + Εγκατάσταση Έκδοση τώρα"
-"Submit"=="Υποτάσσομαι"
-System Update==Ενημέρωση συστήματος
-Release will be installed. Please wait.==Η έκδοση θα εγκατασταθεί. Παρακαλώ περιμένετε.
-This servlet can only be used on operating systems that are currently supported for deploy functions.==Αυτό το servlet μπορεί να χρησιμοποιηθεί μόνο σε λειτουργικά συστήματα που υποστηρίζονται αυτήν τη στιγμή για λειτουργίες ανάπτυξης.
-If you see this message this means that your operation system is not supported.==Εάν δείτε αυτό το μήνυμα, αυτό σημαίνει ότι το λειτουργικό σας σύστημα δεν υποστηρίζεται.
-Manual System Update==Μη αυτόματη ενημέρωση συστήματος
-Current installed Release==Τρέχουσα εγκατεστημένη έκδοση
-(unsigned)==(ανυπόγραφο)
-(signed)==(υπογεγραμμένο)
-Downloaded Releases==Ληφθείσες εκδόσεις
-No downloaded releases available for deployment.==Δεν υπάρχουν διαθέσιμες εκδόσεις που έχουν ληφθεί για ανάπτυξη.
-(no signature)==(χωρίς υπογραφή)
-no&nbsp;automated installation on development environments==όχι&nbsp;αυτόματη εγκατάσταση σε περιβάλλοντα ανάπτυξης
-Automatic Update==Αυτόματη Ενημέρωση
-check for new releases, download if available and restart with downloaded release==ελέγξτε για νέες εκδόσεις, πραγματοποιήστε λήψη εάν είναι διαθέσιμη και επανεκκινήστε με την έκδοση που έχετε κατεβάσει
-No more recent release found.==Δεν βρέθηκε πιο πρόσφατη έκδοση.
-Omitting update because this is a development environment.==Παράλειψη ενημέρωσης επειδή πρόκειται για περιβάλλον ανάπτυξης.
-Omitting update because an error occurred while trying to deploy the release.==Παράλειψη ενημέρωσης επειδή παρουσιάστηκε σφάλμα κατά την προσπάθεια ανάπτυξης της έκδοσης.
-Automated System Update==Αυτοματοποιημένη ενημέρωση συστήματος
-manual update==μη αυτόματη ενημέρωση
-no automatic look-up, updates can be made manually using this interface (see options above)==δεν υπάρχει αυτόματη αναζήτηση, οι ενημερώσεις μπορούν να γίνουν χειροκίνητα χρησιμοποιώντας αυτήν τη διεπαφή (δείτε τις επιλογές παραπάνω)
-automatic update==αυτόματη ενημέρωση
-updates are made within fixed cycles:==Οι ενημερώσεις γίνονται εντός σταθερών κύκλων:
-Time between lookup==Χρόνος μεταξύ αναζήτησης
-hours==ώρες
-Release blacklist==Δημοσιεύστε τη μαύρη λίστα
-(regex on release number strings)==(regex στις συμβολοσειρές αριθμού κυκλοφορίας)
-Release type==Τύπος απελευθέρωσης
-only main releases==μόνο κύριες εκδόσεις
-any release including developer releases==οποιαδήποτε έκδοση, συμπεριλαμβανομένων των εκδόσεων προγραμματιστών
-Signed autoupdate:==Υπογεγραμμένη αυτόματη ενημέρωση:
-only accept signed files==δέχονται μόνο υπογεγραμμένα αρχεία
-Accepted Changes.==Αποδεκτές Αλλαγές.
-System Update Statistics==Στατιστικά ενημέρωσης συστήματος
-Last System Lookup==Τελευταία αναζήτηση συστήματος
-never==ποτέ
-Last Release Download==Λήψη τελευταίας έκδοσης
-Last Deploy==Τελευταία ανάπτυξη
-You installed YaCy with a package manager. To update YaCy, use the package manager:==Εγκαταστήσατε το YaCy με έναν διαχειριστή πακέτων. Για να ενημερώσετε το YaCy, χρησιμοποιήστε τη διαχείριση πακέτων:
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==μη αυτόματη ενημέρωση:<br/>apt-get update &amp;&amp; apt-get install yacy
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==αυτόματη ενημέρωση: προσθέστε την ακόλουθη γραμμή στο /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy
-#-----------------------------
-
 #File: Connections_p.html
 #---------------------------
 Connection and Request Tracking==Παρακολούθηση συνδέσεων και αιτημάτων
@@ -2708,7 +2658,6 @@ Absolute minimum==Το απόλυτο ελάχιστο
 Autoregulate==Αυτόματη ρύθμιση
 when absolute minimum limit has been reached.==όταν έχει επιτευχθεί το απόλυτο ελάχιστο όριο.
 The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :==Η εργασία αυτορρύθμισης εκτελεί την ακόλουθη σειρά λειτουργιών, σταματώντας μόλις ο ελεύθερος χώρος υπερβεί την τιμή σταθερής κατάστασης:
-delete old releases==διαγράψτε παλιές εκδόσεις
 delete logs==διαγραφή αρχείων καταγραφής
 delete robots.txt table==διαγράψτε τον πίνακα robots.txt
 delete news==διαγραφή ειδήσεων
@@ -3349,8 +3298,6 @@ HTTP client Settings==HTTP Ρυθμίσεις πελάτη
 "banner"=="σημαία"
 "bad"=="κακός"
 "idea"=="ιδέα"
-"Update YaCy"=="Ενημέρωση YaCy"
-"lock icon"=="εικονίδιο κλειδαριάς"
 "good"=="καλός"
 Log-in as administrator to see full status==Συνδεθείτε ως διαχειριστής για να δείτε την πλήρη κατάσταση
 Welcome to YaCy!==Καλώς ορίσατε στο YaCy!
@@ -3368,7 +3315,6 @@ or to set up a 'virtual server' in your router settings (often called DMZ).==ή 
 Please be fair, contribute your own index to the global index.==Να είστε δίκαιοι, συνεισφέρετε το δικό σας ευρετήριο στον παγκόσμιο δείκτη.
 it as soon as possible and restart YaCy.==το συντομότερο δυνατό και επανεκκινήστε το YaCy.
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==Η ανίχνευση έχει διακοπεί! Εάν η ανίχνευση διακόπηκε αυτόματα, ελέγξτε το χώρο στο δίσκο σας.
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==Μπορείτε να κατεβάσετε μια πιο πρόσφατη έκδοση του YaCy. Κάντε κλικ εδώ για να εγκαταστήσετε αυτήν την ενημέρωση και να επανεκκινήσετε το YaCy:
 You are running a server in senior mode and you support the global internet index,==Εκτελείτε έναν διακομιστή σε λειτουργία ανώτερου επιπέδου και υποστηρίζετε το παγκόσμιο ευρετήριο διαδικτύου,
 You have a principal peer because you publish your seed-list to a public accessible server==Έχετε έναν κύριο ομότιμο, επειδή δημοσιεύετε τη λίστα αρχικών στοιχείων σας σε έναν δημόσιο προσβάσιμο διακομιστή
 If you need professional support, please write to==Εάν χρειάζεστε επαγγελματική υποστήριξη, παρακαλούμε γράψτε στο
@@ -3440,9 +3386,6 @@ Professional Support==Επαγγελματική Υποστήριξη
 Just a moment, please!==Μια στιγμή, παρακαλώ!
 Then YaCy will restart.==Στη συνέχεια, το YaCy θα επανεκκινήσει.
 If you can't reach YaCy's interface after 5 minutes restart failed.==Εάν δεν μπορείτε να μεταβείτε στη διεπαφή του YaCy μετά από 5 λεπτά, η επανεκκίνηση απέτυχε.
-YaCy will be restarted after installation.==Το YaCy θα επανεκκινηθεί μετά την εγκατάσταση.
-<b>The file you are trying to install is not located in the release directory.==<b>Το αρχείο που προσπαθείτε να εγκαταστήσετε δεν βρίσκεται στον κατάλογο έκδοσης.
-You are in a development environment or the file you are trying to install is empty.==Βρίσκεστε σε περιβάλλον ανάπτυξης ή το αρχείο που προσπαθείτε να εγκαταστήσετε είναι κενό.
 #-----------------------------
 
 #File: Supporter.html
@@ -3963,7 +3906,7 @@ Target Analysis==Ανάλυση Στόχων
 Index Administration==Διαχείριση Ευρετηρίου
 System Administration==Διαχείριση συστήματος
 Filter &amp; Blacklists==Φιλτράρισμα μαύρων λιστών &amp;
-RAM/Disk Usage &amp; Updates==RAM/Disk Χρήση &amp; Ενημερώσεις
+RAM/Disk Usage==Χρήση RAM και δίσκου
 Search Portal Integration==Ενσωμάτωση πύλης αναζήτησης
 Portal Configuration==Διαμόρφωση πύλης
 Portal Design==Σχεδιασμός Πύλης
@@ -4189,10 +4132,9 @@ MediaWiki Dump==Χωματερή MediaWiki
 
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==RAM/Disk Χρήση &amp; Ενημερώσεις
+RAM/Disk Usage==Χρήση RAM και δίσκου
 Performance==Εκτέλεση
 Web Cache==Web Cache
-Download System Update==Κατεβάστε την ενημέρωση συστήματος
 #-----------------------------
 
 #File: env/templates/submenuPortalConfiguration.template

@@ -557,56 +557,6 @@ subject==subject
 userName==userName
 #-----------------------------
 
-#File: ConfigUpdate_p.html
-#---------------------------
-Release will be installed. Please wait.==La version va &ecirc;tre install&eacute;e. Veuillez patienter.
-This servlet can only be used on operating systems that are currently supported for deploy functions.==Cette servlet ne peut &ecirc;tre utilis&eacute;e que sur les syst&egrave;mes d'exploitation actuellement support&eacute;s pour les fonctions de d&eacute;ploiement.
-If you see this message this means that your operation system is not supported.==Si vous voyez ce message, &ccedil;a signifie que votre syst&egrave;me d'exploitation n'est pas support&eacute;.
-Manual System Update==Mise &agrave; jour manuelle du syst&egrave;me
-Current installed Release==Version actuellement install&eacute;e
-"Download Release"=="T&eacute;l&eacute;charger cette version"
-"Check for new Release"=="V&eacute;rifier si une nouvelle version est disponible"
-No downloaded releases available for deployment.==Aucune version t&eacute;l&eacute;charg&eacute;e disponible pour le d&eacute;ploiement.
-no&nbsp;automated installation on development environments==no&nbsp;automated installation on development environments
-"Install Release"=="Installer cette version"
-"Delete Release"=="Supprimer cette version"
-check for new releases, download if available and restart with downloaded release==V&eacute;rifier s'il existe une version plus r&eacute;cente, la t&eacute;l&eacute;charger et red&eacute;marrer avec la nouvelle version
-No more recent release found.==Aucune version plus r&eacute;cente n'a &eacute;t&eacute; trouv&eacute;e.
-manual update==Mise &agrave; jour manuelle
-no automatic look-up, updates can be made manually using this interface (see options above)==pas de v&eacute;rification automatique, les mises &agrave; jour peuvent &ecirc;tre effectu&eacute;es manuellement &agrave; l'aide de cette interface (voir les options ci-dessus)
-automatic update==Mise &agrave; jour automatique
-updates are made within fixed cycles:==updates are made within fixed cycles:
-Time between lookup==Temps entre les v&eacute;rifications
-(regex on release number strings)==(regex correspondant &agrave; la cha&icirc;ne de caract&egrave;re du num&eacute;ro de version)
-Signed autoupdate:==Mise &agrave; jour automatique sign&eacute;e:
-only accept signed files==accepter uniquement les fichiers sign&eacute;s
-"Submit"=="Enregistrer"
-Last System Lookup==Derni&egrave;re v&eacute;rification
-Last Release Download==Dernier t&eacute;l&eacute;chargement de version
-Last Deploy==Dernier d&eacute;ploiement
-You installed YaCy with a package manager. To update YaCy, use the package manager:==Vous avez install&eacute; YaCy &agrave; l'aide d'un gestionnaire de paquets. Pour mettre YaCy &agrave; jour, utiliser le gestionnaire de paquets:
-"Check + Download + Install Release Now"=="Vérifier + Télécharger + Installer la version maintenant"
-(no signature)==(pas de signature)
-(signed)==(signé)
-(unsigned)==(non signé)
-Accepted Changes.==Changements acceptés.
-Automated System Update==Mise à jour automatisée du système
-Automatic Update==Mise à jour automatique
-Downloaded Releases==Releases téléchargées
-Omitting update because an error occurred while trying to deploy the release.==Éviter la mise à jour parce qu'une erreur s'est produite en essayant de déployer la version.
-Omitting update because this is a development environment.==Éviter la mise à jour parce qu'il s'agit d'un environnement de développement.
-Release blacklist==Relâcher la liste noire
-Release type==Type de sortie
-System Update==Mise à jour du système
-System Update Statistics==Statistiques de mise à jour du système
-any release including developer releases==toute version, y compris les versions du développeur
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==mise à jour automatique : ajoutez la ligne suivante à /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy
-hours==heures
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==mise à jour manuelle :<br/>apt-get update &amp;&amp; apt-get install yacy
-never==jamais
-only main releases==Seulement les principales versions
-#---------------------------
-
 #File: Connections_p.html
 #---------------------------
 Incoming HTTP Requests==Requêtes HTTP entrantes
@@ -1261,7 +1211,6 @@ Free space disk==Espace disque disponible
 Steady-state minimum==Valeur nominale
 Absolute minimum==Limite minimale stricte
 when absolute minimum limit has been reached.==lorsque la limite minimale stricte est atteinte.
-delete old releases==supprime les paquets d'installation anciens
 delete logs==supprime les journaux d'exécution
 delete robots.txt table==supprime la table robots.txt
 delete news==supprime les nouvelles
@@ -1562,7 +1511,6 @@ or to set up a 'virtual server' in your router settings (often called DMZ).==ou 
 Please be fair, contribute your own index to the global index.==Jouez le jeu: contribuez &agrave; l'index global &agrave; l'aide de votre index personnel.
 it as soon as possible and restart YaCy.==ce probl&egrave;me aussi vite que possible et red&eacute;marrer YaCy.
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==Le crawl est en pause ! Si le crawl a été mis en pause automatiquement, veuillez vérifier votre espace disque.
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==Vous pouvez t&eacute;l&eacute;charger une version de YaCy plus r&eacute;cente. Cliquer ici pour installer cette mise &agrave; jour et red&eacute;marrer YaCy.
 You are running a server in senior mode and you support the global internet index,==YaCy fonctionne actuellement en mode senior et vous contribuez &agrave; l'index global d'Internet,
 You have a principal peer because you publish your seed-list to a public accessible server==Votre pair est un serveur principal car vous publiez votre seed-list sur un serveur accessible publiquement
 If you need professional support, please write to==Si vous avez besoin d'une assistance professionnelle, vous pouvez &eacute;crire &agrave;
@@ -1574,10 +1522,8 @@ If you need professional support, please write to==Si vous avez besoin d'une ass
 #---
 "Fork me on GitHub"=="Fourche-moi sur GitHub"
 "PerformanceGraph"=="PerformanceGraph"
-"Update YaCy"=="Mettre à jour YaCy"
 "YaCy Websearch"=="Recherche Web YaCy"
 "banner"=="banner"
-"lock icon"=="icône de verrouillage"
 global index on your own search page.==index global sur votre propre page de recherche.
 support@yacy.net==support@yacy.net
 #-----------------------------
@@ -1642,13 +1588,10 @@ Please send us feed-back about your experience with an==Vous pouvez nous faire p
 Just a moment, please!==Juste un instant, s'il vous pla&icirc;t!
 Then YaCy will restart.==YaCy red&eacute;marrera ensuite.
 If you can't reach YaCy's interface after 5 minutes restart failed.==Si apr&egrave;s 5 minutes vous ne pouvez pas atteindre l'interface de YaCy, le red&eacute;marrage a &eacute;chou&eacute;.
-YaCy will be restarted after installation.==YaCy red&eacute;marrera apr&egrave;s l'installation.
 "Kaskelix"=="Kaskelix"
 "Restart"=="Redémarrer"
 "Shutdown"=="Arrêter"
-<b>The file you are trying to install is not located in the release directory.==<b>Le fichier que vous essayez d'installer n'est pas situé dans le répertoire des versions.
 Professional Support==Soutien professionnel
-You are in a development environment or the file you are trying to install is empty.==Vous êtes dans un environnement de développement ou le fichier que vous essayez d'installer est vide.
 or a==ou une
 #-----------------------------
 
@@ -1968,7 +1911,7 @@ About This Page==&Agrave; propos de cette page
 ### FIRST STEPS ###
 First Steps==Premiers pas
 Use Case &amp; Account==Mode d'utilisation et compte
-RAM/Disk Usage &amp; Updates==Utilisation RAM/disque et mises &agrave; jour
+RAM/Disk Usage==Utilisation RAM/disque
 ### MONITORING ###
 Monitoring==Surveillance
 System Status==&Eacute;tat du syst&egrave;me
@@ -3348,8 +3291,7 @@ Import/Export==Import/Export
 
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==Utilisation RAM/disque et mises &agrave; jour
-Download System Update==Télécharger la mise à jour du système
+RAM/Disk Usage==Utilisation RAM/disque
 Performance==Performance
 Web Cache==Cache Web
 #-----------------------------

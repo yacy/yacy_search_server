@@ -894,56 +894,6 @@ append==附加
 max. items==最大限度。项目
 #-----------------------------
 
-#File: ConfigUpdate_p.html
-#---------------------------
-"Download Release"=="下载更新"
-"Check for new Release"=="检查更新"
-"Install Release"=="安装更新"
-"Delete Release"=="删除更新"
-"Check + Download + Install Release Now"=="检查 + 下载 + 现在安装"
-"Submit"=="提交"
-System Update==系统更新
-Release will be installed. Please wait.==准备安装更新. 请稍等.
-This servlet can only be used on operating systems that are currently supported for deploy functions.==此 servlet 只能在当前支持部署功能的操作系统上使用。
-If you see this message this means that your operation system is not supported.==如果您看到此消息，则表示您的操作系统不受支持。
-Manual System Update==系统手动升级
-Current installed Release==当前版本
-(unsigned)==（未签名）
-(signed)==（签名）
-Downloaded Releases==已下载
-No downloaded releases available for deployment.==无可用更新.
-(no signature)==（无签名）
-no&nbsp;automated installation on development environments==开发环境中自动安装
-Automatic Update==自动更新
-check for new releases, download if available and restart with downloaded release==检查更新, 如果可用则重启并使用
-No more recent release found.==无最近更新.
-Omitting update because this is a development environment.==因当前为开发环境, 忽略安装升级.
-Omitting update because an error occurred while trying to deploy the release.==省略更新，因为尝试部署版本时发生错误。
-Automated System Update==系统自动升级
-manual update==手动升级
-no automatic look-up, updates can be made manually using this interface (see options above)==无自动检查更新时, 可以使用此功能安装更新(参见上述).
-automatic update==自动更新
-updates are made within fixed cycles:==每隔一定时间自动检查更新:
-Time between lookup==检查周期
-hours==小时
-Release blacklist==版本黑名单
-(regex on release number strings)==（版本号字符串的正则表达式）
-Release type==版本类型
-only main releases==仅主版本号
-any release including developer releases==任何版本, 包括测试版
-Signed autoupdate:==签名升级:
-only accept signed files==仅接受签名文件
-Accepted Changes.==已接受改变.
-System Update Statistics==系统升级状况
-Last System Lookup==上一次查找更新
-never==从未
-Last Release Download==最近一次下载更新
-Last Deploy==最近一次应用更新
-You installed YaCy with a package manager. To update YaCy, use the package manager:==您使用包管理器安装了 YaCy。要更新 YaCy，请使用包管理器：
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==手动更新：<br/>apt-get update &amp;&amp; apt-get install yacy
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==自动更新：将以下行添加到 /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy
-#-----------------------------
-
 #File: Connections_p.html
 #---------------------------
 Connection and Request Tracking==连接和请求跟踪
@@ -2708,7 +2658,6 @@ Absolute minimum==绝对最小值
 Autoregulate==自动调节
 when absolute minimum limit has been reached.==当达到绝对最小限制时。
 The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :==自动调节任务执行以下操作序列，一旦硬盘可用空间超过稳态值就停止：
-delete old releases==删除旧版本
 delete logs==删除日志
 delete robots.txt table==删除robots.txt表
 delete news==删除新闻
@@ -3349,8 +3298,6 @@ HTTP client Settings==HTTP 客户端设置
 "banner"=="横幅"
 "bad"=="坏"
 "idea"=="主意"
-"Update YaCy"=="更新YaCy"
-"lock icon"=="锁图标"
 "good"=="好"
 Log-in as administrator to see full status==登录管理用户以查看完整状态
 Welcome to YaCy!==欢迎使用YaCy!
@@ -3368,7 +3315,6 @@ or to set up a 'virtual server' in your router settings (often called DMZ).==或
 Please be fair, contribute your own index to the global index.==请公平地贡献你的索引给全球索引。
 it as soon as possible and restart YaCy.==请尽快修复并重启YaCy.
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==爬取暂停！ 如果这是自动暂停的，请检查你的硬盘空间。
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==你可以下载最新版本YaCy, 点此进行升级并重启:
 You are running a server in senior mode and you support the global internet index,==服务器运行在高级模式, 并支持全球索引,
 You have a principal peer because you publish your seed-list to a public accessible server==你是一个骨干节点, 因为你向公共服务器公布了你的种子列表,
 If you need professional support, please write to==如果你需要专业级支持, 请EMAIL来信
@@ -3440,9 +3386,6 @@ Professional Support==专业级支持
 Just a moment, please!==请稍候.
 Then YaCy will restart.==然后YaCy会重新启动.
 If you can't reach YaCy's interface after 5 minutes restart failed.==如果5分钟后不能访问此页面说明重启失败.
-YaCy will be restarted after installation.==YaCy 安装后将重新启动。
-<b>The file you are trying to install is not located in the release directory.==<b>您尝试安装的文件不在发布目录中。
-You are in a development environment or the file you are trying to install is empty.==您处于开发环境中或者您尝试安装的文件为空。
 #-----------------------------
 
 #File: Supporter.html
@@ -3963,7 +3906,7 @@ Target Analysis==目标分析
 Index Administration==索引管理
 System Administration==系统管理
 Filter &amp; Blacklists==过滤&amp;黑名单
-RAM/Disk Usage &amp; Updates==内存/硬盘使用&amp;更新
+RAM/Disk Usage==内存/硬盘使用情况
 Search Portal Integration==搜索门户整合
 Portal Configuration==门户配置
 Portal Design==门户设计
@@ -4189,10 +4132,9 @@ MediaWiki Dump==MediaWiki 转储
 
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==内存/硬盘 使用 &amp; 更新
+RAM/Disk Usage==内存/硬盘使用情况
 Performance==表现
 Web Cache==网页缓存
-Download System Update==下载系统更新
 #-----------------------------
 
 #File: env/templates/submenuPortalConfiguration.template

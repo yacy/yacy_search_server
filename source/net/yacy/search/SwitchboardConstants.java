@@ -438,9 +438,6 @@ public final class SwitchboardConstants {
     /** Default timeout value (in milliseconds) for acquiring a synchronization lock on getContent/store Cache operations */
     public static final long HTCACHE_SYNC_LOCK_TIMEOUT_DEFAULT = 2000;
 
-    public static final String RELEASE_PATH             = "releases";
-    public static final String RELEASE_PATH_DEFAULT     = "DATA/RELEASE";
-
     public static final String PACKS_HOLD_PATH         = "packs.hold";
     public static final String PACKS_HOLD_PATH_DEFAULT = "DATA/PACKS/hold";
     public static final String PACKS_LIVE_PATH         = "packs.live";

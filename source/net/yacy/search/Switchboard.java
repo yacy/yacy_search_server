@@ -55,9 +55,6 @@ import java.net.InetAddress;
 import java.net.MalformedURLException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.security.NoSuchAlgorithmException;
-import java.security.PublicKey;
-import java.security.spec.InvalidKeySpecException;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -209,8 +206,6 @@ import net.yacy.peers.SeedDB;
 import net.yacy.peers.graphics.NetworkGraph;
 import net.yacy.peers.graphics.WebStructureGraph;
 import net.yacy.peers.operation.yacyBuildProperties;
-import net.yacy.peers.operation.yacyRelease;
-import net.yacy.peers.operation.yacyUpdateLocation;
 import net.yacy.repository.Blacklist;
 import net.yacy.repository.Blacklist.BlacklistType;
 import net.yacy.repository.FilterEngine;
@@ -230,7 +225,6 @@ import net.yacy.search.snippet.TextSnippet;
 import net.yacy.server.serverCore;
 import net.yacy.server.serverSwitch;
 import net.yacy.server.http.RobotsTxtConfig;
-import net.yacy.utils.CryptoLib;
 import net.yacy.utils.crypt;
 import net.yacy.utils.upnp.UPnP;
 import net.yacy.visualization.CircleTool;
@@ -264,7 +258,6 @@ public final class Switchboard extends serverSwitch {
     public File listsPath;
     public File htDocsPath, htRootPath, htCachePath;
     public File workPath;
-    public File releasePath;
     public File networkRoot;
     public File queuesRoot;
     public File packsHoldPath, packsLivePath, packsLoadPath, packsLoadedPath, packsUnloadPath;
@@ -827,12 +820,6 @@ public final class Switchboard extends serverSwitch {
             } catch (final IOException ex) { }
         }
 
-        // create the release download directory
-        this.releasePath =
-                this.getDataPath(SwitchboardConstants.RELEASE_PATH, SwitchboardConstants.RELEASE_PATH_DEFAULT);
-        this.releasePath.mkdirs();
-        this.log.info("RELEASE Path = " + this.releasePath.getAbsolutePath());
-
         // starting message board
         try {
             this.initMessages();
@@ -1317,13 +1304,13 @@ public final class Switchboard extends serverSwitch {
             this.setConfig("network.unit.definition", networkUnitDefinition);
         }
 
-        // remove old release and bootstrap locations
+        // remove old bootstrap locations
         final Iterator<String> ki = this.configKeys();
         final ArrayList<String> d = new ArrayList<>();
         String k;
         while ( ki.hasNext() ) {
             k = ki.next();
-            if ( k.startsWith("network.unit.update.location") || k.startsWith("network.unit.bootstrap") ) {
+            if ( k.startsWith("network.unit.bootstrap") ) {
                 d.add(k);
             }
         }
@@ -1343,44 +1330,6 @@ public final class Switchboard extends serverSwitch {
                         "network.definition.backup"));
         initProps = FileUtils.table(netDefReader);
         this.setConfig(initProps);
-
-        // set release locations
-        int i = 0;
-        CryptoLib cryptoLib;
-        try {
-            cryptoLib = new CryptoLib();
-            while ( true ) {
-                final String location = this.getConfig("network.unit.update.location" + i, "");
-                if ( location.isEmpty() ) {
-                    break;
-                }
-                DigestURL locationURL;
-                try {
-                    // try to parse url
-                    locationURL = new DigestURL(location);
-                } catch (final MalformedURLException e ) {
-                    break;
-                }
-                PublicKey publicKey = null;
-                // get public key if it's in config
-                try {
-                    final String publicKeyString =
-                            this.getConfig("network.unit.update.location" + i + ".key", null);
-                    if ( publicKeyString != null ) {
-                        final byte[] publicKeyBytes =
-                                Base64Order.standardCoder.decode(publicKeyString.trim());
-                        publicKey = cryptoLib.getPublicKeyFromBytes(publicKeyBytes);
-                    }
-                } catch (final InvalidKeySpecException e ) {
-                    ConcurrentLog.logException(e);
-                }
-                final yacyUpdateLocation updateLocation = new yacyUpdateLocation(locationURL, publicKey);
-                yacyRelease.latestReleaseLocations.add(updateLocation);
-                i++;
-            }
-        } catch ( final NoSuchAlgorithmException e1 ) {
-            ConcurrentLog.logException(e1);
-        }
 
         // set white/blacklists
         this.networkWhitelist = Domains.makePatterns(this.getConfig(SwitchboardConstants.NETWORK_WHITELIST, ""));
@@ -2675,31 +2624,6 @@ public final class Switchboard extends serverSwitch {
                 }
                 for ( int i = 0; i < deleteQueue.size(); ++i ) {
                     this.peers.removePotential(deleteQueue.get(i));
-                }
-            }
-
-            // check if update is available and
-            // if auto-update is activated perform an automatic installation and restart
-            final yacyRelease updateVersion = yacyRelease.rulebasedUpdateInfo(false);
-            if ( updateVersion != null ) {
-                // there is a version that is more recent. Load it and re-start with it
-                this.log.info("AUTO-UPDATE: downloading more recent release " + updateVersion.getUrl());
-                final File downloaded = updateVersion.downloadRelease();
-                final boolean devenvironment = new File(this.getAppPath(), ".git").exists();
-                if ( devenvironment ) {
-                    this.log
-                    .info("AUTO-UPDATE: omitting update because this is a development environment");
-                } else if ( (downloaded == null) || (!downloaded.exists()) || (downloaded.length() == 0) ) {
-                    this.log
-                    .info("AUTO-UPDATE: omitting update because download failed (file cannot be found, is too small or signature is bad)");
-                } else {
-                    if(yacyRelease.deployRelease(downloaded)) {
-                        this.terminate(10, "auto-update to install " + downloaded.getName());
-                        this.log.info("AUTO-UPDATE: deploy and restart initiated");
-                    } else {
-                        this.log
-                        .info("AUTO-UPDATE: omitting update because an error occurred while trying to deploy the release.");
-                    }
                 }
             }
 
@@ -4523,7 +4447,7 @@ public final class Switchboard extends serverSwitch {
                                         out.close();
                                     }
                                     ss.close();
-                                    yacyRelease.restart();
+                                    yacy.restart(Switchboard.this);
                                 }
                                 break shutdownloop; // important to get out of the loop
                             }

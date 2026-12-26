@@ -636,56 +636,6 @@ Replace the word "MySearch" with your own message==Замініть вираз "
 #-----------------------------
 
 MySearch==MySearch
-#File: ConfigUpdate_p.html
-#---------------------------
-Manual System Update==Ручне оновлення системи
-Current installed Release==Поточна встановлена версія
-(unsigned)==(непідписана)
-(signed)==(підписана)
-"Download Release"=="Завантажити випуск"
-"Check for new Release"=="Пошук нових випусків"
-Downloaded Releases==Завантажені випуски
-No downloaded releases available for deployment.==Немає завантажених випусків доступних для установки.
-no&nbsp;automated installation on development environments==Немає автоматичної установки в середовищі розробки
-"Install Release"=="Встановити випуск"
-"Delete Release"=="Видалити випуск"
-Automatic Update==Самооновлення
-check for new releases, download if available and restart with downloaded release==пошук нових версій, завантаження і перезапуск в завантажену версію
-"Check + Download + Install Release Now"=="Пошук + Завантаження + Встановлення випуску"
-No more recent release found.==Новіших випусків не знайдено.
-Release will be installed. Please wait.==Випуск буде встановлено. Будь-ласка, зачекайте.
-Omitting update because this is a development environment.==Оновлення пропущене, тому що це розробницьке середовище.
-Automated System Update==Самооновлення системи
-manual update==Ручне оновлення
-no automatic look-up, updates can be made manually using this interface (see options above)==Без автооновлення, оновлення можна зробити вручну (див. настройки вище).
-automatic update==Самооновлення
-updates are made within fixed cycles:==Оновлення будуть зроблені у відповідності з визначеними правилами:
-Time between lookup==Час між перевірками
-hours==годин
-Release blacklist==Небажані випуски
-Release type==Тип випуску
-only main releases==тільки офіційні випуски
-any release including developer releases==будь-який випуск, включно з розробницькими
-Signed autoupdate:==Підписані оновлення:
-only accept signed files==Приймати тільки підписані файли
-"Submit"=="Зберегти"
-Accepted Changes.==Зберегти зміни.
-System Update Statistics==Статистика оновлень системи
-Last System Lookup==Остання перевірка системи
-never==ніколи
-Last Release Download==Останнє завантаження
-Last Deploy==Останнє оновлення
-#-----------------------------
-
-System Update==Оновлення системи
-This servlet can only be used on operating systems that are currently supported for deploy functions.==Цей сервлет можна використовувати лише в операційних системах, які наразі підтримують функції розгортання.
-If you see this message this means that your operation system is not supported.==Якщо ви бачите це повідомлення, це означає, що ваша операційна система не підтримується.
-(no signature)==(без підпису)
-Omitting update because an error occurred while trying to deploy the release.==Пропущено оновлення через помилку під час спроби розгорнути випуск.
-(regex on release number strings)==(регулярний вираз у рядках номерів випуску)
-You installed YaCy with a package manager. To update YaCy, use the package manager:==Ви встановили YaCy за допомогою менеджера пакетів. Щоб оновити YaCy, скористайтеся менеджером пакетів:
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==оновлення вручну:<br/>apt-get update &amp;&amp; apt-get install yacy
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==автоматичне оновлення: додайте наступний рядок до /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy
 #File: Connections_p.html
 #---------------------------
 Connection and Request Tracking==Відстеження з’єднань і запитів
@@ -1814,7 +1764,6 @@ Absolute minimum==Абсолютний мінімум
 Autoregulate==Авторегулювання
 when absolute minimum limit has been reached.==коли досягнуто абсолютного мінімуму.
 The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :==Завдання авторегуляції виконує таку послідовність операцій, зупиняючись, коли вільний простір на диску перевищує значення сталого стану:
-delete old releases==видалити старі випуски
 delete logs==видалити журнали
 delete robots.txt table==видалити таблицю robots.txt
 delete news==видалити новини
@@ -2401,8 +2350,6 @@ We encourage you to open your firewall for the port you configured (usually: 809
 or to set up a 'virtual server' in your router settings (often called DMZ).==або виставити "віртуальний сервер" у вашому маршрутизаторі (часто називається DMZ).
 Please be fair, contribute your own index to the global index.==Будь-ласка, будьте справедливими і зробіть свій внесок у загальний індекс!
 it as soon as possible and restart YaCy.==цю проблему якомога швидше і перезапустіть YaCy.
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==Ви можете завантажити нову версію YaCy. Натисніть тут, щоб встановити це оновлення і перезапустити YaCy:
-"Update YaCy"=="Оновити YaCy"
 You are running a server in senior mode and you support the global internet index,==Ви можете запустити YaCy в режимі Старшого і підтримати глобальний індекс,
 You have a principal peer because you publish your seed-list to a public accessible server==У вас Основний вузол, тому що ви вивантажили насіннєвий список на загальнодоступний сервер,
 #-----------------------------
@@ -2411,7 +2358,6 @@ You have a principal peer because you publish your seed-list to a public accessi
 "YaCy Websearch"=="YaCy Веб-пошук"
 "PerformanceGraph"=="PerformanceGraph"
 "banner"=="банер"
-"lock icon"=="значок замка"
 Your network configuration is in private mode. Your peer seed will not be published.==Конфігурація вашої мережі знаходиться в приватному режимі. Насіння ваших аналогів не буде опубліковано.
 Access is unrestricted from localhost (this includes administration features).==Доступ необмежений з локального хосту (це включає функції адміністрування).
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==Повзання призупинено! Якщо сканування призупинено автоматично, перевірте вільний простір на диску.
@@ -2486,9 +2432,6 @@ Therefore we like to ask you: do you like YaCy? Will you use it again... if not,
 Please send us feed-back about your experience with an==Будь ласка, надішліть нам відгук про свій досвід роботи з
 or a==або a
 Professional Support==Професійна підтримка
-YaCy will be restarted after installation.==YaCy буде перезапущено після встановлення.
-<b>The file you are trying to install is not located in the release directory.==<b>Файл, який ви намагаєтеся встановити, не знаходиться в каталозі випуску.
-You are in a development environment or the file you are trying to install is empty.==Ви перебуваєте в середовищі розробки або файл, який ви намагаєтеся встановити, порожній.
 #File: Supporter.html
 #---------------------------
 Supporter are switched off for users without authorization==Сторінки постачальників вимкнені для користувачів без авторизації
@@ -3025,7 +2968,7 @@ YaCy Packs &amp; Import/Export==YaCy Пакети &amp; Імпорт/Export
 Content Semantic==Семантика змісту
 Target Analysis==Цільовий аналіз
 System Administration==Системне адміністрування
-RAM/Disk Usage &amp; Updates==RAM/Disk Використання &amp; Оновлення
+RAM/Disk Usage==Використання оперативної пам’яті та диска
 Search Portal Integration==Інтеграція пошукового порталу
 Portal Configuration==Конфігурація порталу
 Portal Design==Дизайн порталу
@@ -4543,10 +4486,9 @@ MediaWiki Dump==Дамп MediaWiki
 
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==RAM/Disk Використання &amp; Оновлення
+RAM/Disk Usage==Використання оперативної пам’яті та диска
 Performance==Продуктивність
 Web Cache==Веб-кеш
-Download System Update==Завантажте оновлення системи
 #-----------------------------
 
 #File: env/templates/submenuPortalConfiguration.template

@@ -766,56 +766,6 @@ subject==Asunto
 userName==usuarioName
 #-----------------------------
 
-#File: ConfigUpdate_p.html
-#---------------------------
-Manual System Update==Actualización manual del sistema
-Current installed Release==Versión actual instalada
-(unsigned)==(no firmado)
-(signed)==(firmado)
-"Download Release"=="Descargar versión"
-"Check for new Release"=="Comprobar si hay nuevas versiones"
-Downloaded Releases==Versiones descargadas
-No downloaded releases available for deployment.==No hay versiones descargadas disponibles para su despliegue.
-no&nbsp;automated installation on development environments==no hay instalación automatizada&nbsp;en entornos de desarrollo
-"Install Release"=="Instalar versión"
-"Delete Release"=="Eliminar versión"
-Automatic Update==Actualización automática
-check for new releases, download if available and restart with downloaded release==comprobar nuevas versiones, descargar si está disponible y reiniciar con la versión descargada
-"Check + Download + Install Release Now"=="Comprobar + Descargar + Instalar versión"
-No more recent release found.==No se ha encontrado ningúna versión más reciente.
-Release will be installed. Please wait.==La versión será instalada. Por favor espera.
-Omitting update because this is a development environment.==Omitir la actualización porque se trata de un entorno de desarrollo.
-Automated System Update==Actualización automatizada del sistema
-manual update==actualización manual
-no automatic look-up, updates can be made manually using this interface (see options above)==no hay búsqueda automática, las actualizaciones se pueden hacer manualmente usando esta interfaz (ver opciones arriba)
-automatic update==actualizacion automática
-updates are made within fixed cycles:==las actualizaciones se realizan en ciclos fijos:
-Time between lookup==Tiempo entre búsquedas
-hours==horas
-Release blacklist==Lista negra de liberación
-Release type==Tipo de versión
-only main releases==solo versiones estables
-any release including developer releases==cualquier versión incluyendo versiones de desarrollo
-Signed autoupdate:==Autoactualización firmada:
-only accept signed files==solo acepta archivos firmados
-"Submit"=="Enviar"
-Accepted Changes.==Cambios aceptados.
-System Update Statistics==Estadísticas de actualización del sistema
-Last System Lookup==Último sistema de búsqueda
-never==nunca
-Last Release Download==Descarga de la última versión
-Last Deploy==Último despliegue
-(no signature)==(sin firma)
-Omitting update because an error occurred while trying to deploy the release.==Omitir la actualización porque se produjo un error al intentar implementar la versión.
-System Update==Actualización del sistema
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==actualización automática: añadir la siguiente línea a/etc/crontab<br/>06* * * actualización apt-get raíz&amp;&amp;apt-get -y --force-yes instalar yacy
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==actualización manualupdate:<br/>apt-get&amp;&amp;apt-get install yacy
-(regex on release number strings)==(regex en cadenas de número de lanzamiento)
-If you see this message this means that your operation system is not supported.==Si ve este mensaje, esto significa que su sistema operativo no está soportado.
-This servlet can only be used on operating systems that are currently supported for deploy functions.==Este servlet sólo se puede utilizar en sistemas operativos que actualmente están soportados para funciones de implementación.
-You installed YaCy with a package manager. To update YaCy, use the package manager:==Ha instalado YaCy con un gestor de paquetes. Para actualizar YaCy, utilice el gestor de paquetes:
-#-----------------------------
-
 #File: Connections_p.html
 #---------------------------
 Incoming HTTP Requests==Solicitudes HTTP entrantes
@@ -2119,7 +2069,6 @@ Absolute maximum==Máximo absoluto
 Minimum required==Mínimo requerido
 The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :==La tarea de autorregulación realiza la siguiente secuencia de operaciones, deteniéndose una vez que el disco espacial libre está sobre el valor en estado estacionario:
 The autoregulation task performs the following sequence of operations, stopping once used space disk is below the steady-state value:==La tarea de autorregulación realiza la siguiente secuencia de operaciones, parando una vez usado el disco espacial está por debajo del valor de estado estacionario:
-delete old releases==eliminar versiones antiguas
 delete logs==borrar registros
 delete robots.txt table==delete robots.txt table
 delete news==eliminar noticias
@@ -2813,7 +2762,6 @@ or to set up a 'virtual server' in your router settings (often called DMZ).==o p
 Please be fair, contribute your own index to the global index.==Por favor, sea justo, aporte su propio índice al índice global.
 it as soon as possible and restart YaCy.==lo antes posible y reinicie YaCy.
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==Si el crawl se detuvo automáticamente, por favor compruebe su espacio en disco.
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==Puede descargar una versión más reciente de YaCy. Haga clic aquí para instalar esta actualización y reiniciar YaCy:
 You are running a server in senior mode and you support the global internet index,==Usted está ejecutando un servidor en modo senior y usted soporta el índice de Internet global,
 You have a principal peer because you publish your seed-list to a public accessible server==Tienes un par principal porque publicas tu lista de seeds en un servidor accesible al público
 If you need professional support, please write to==Si necesita apoyo profesional, por favor escriba a
@@ -2821,11 +2769,9 @@ If you need professional support, please write to==Si necesita apoyo profesional
 "Fork me on GitHub"=="Tráeme a GitHub"
 "YaCy Websearch"=="YaCyWebsearch"
 "banner"=="Banner"
-"lock icon"=="Icono de bloqueo"
 support@yacy.net==support@yacy.net
 Access is unrestricted from localhost (this includes administration features).==El acceso es ilimitado desde localhost (esto incluye funciones de administración).
 Your network configuration is in private mode. Your peer seed will not be published.==Su configuración de red está en modo privado. Su semilla de pares no será publicada.
-"Update YaCy"=="Actualiza YaCy"
 #-----------------------------
 
 #File: Status_p.inc
@@ -2891,11 +2837,8 @@ If you can't reach YaCy's interface after 5 minutes restart failed.==Si no puede
 Re-Start==Reiniciar
 Shutdown==Apagar
 "Kaskelix"=="Kaskelix"
-<b>The file you are trying to install is not located in the release directory.==<b>El archivo que está intentando instalar no se encuentra en el directorio de versiones.
-You are in a development environment or the file you are trying to install is empty.==Usted está en un entorno de desarrollo o el archivo que está tratando de instalar está vacío.
 or a==o a
 Professional Support==Apoyo profesional
-YaCy will be restarted after installation.==YaCy e reiniciará después de la instalación.
 #-----------------------------
 
 #File: Supporter.html
@@ -3479,7 +3422,7 @@ Re-Start==Reiniciar
 Shutdown==Apagar
 First Steps==Primeros pasos
 Use Case &amp; Account==Modo de uso &amp; Cuenta
-RAM/Disk Usage &amp; Updates==Consumo de RAM/HDD &amp; Actualizaciones
+RAM/Disk Usage==Consumo de RAM/HDD
 Monitoring==Monitoreo
 System Status==Estado del Sistema
 Peer-to-Peer Network==Red Peer-to-Peer
@@ -3765,8 +3708,7 @@ ZIM==ZIM
 
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==Consumo de RAM/HDD &amp; Actualizaciones
-Download System Update==Descargar actualización del sistema
+RAM/Disk Usage==Consumo de RAM/HDD
 Performance==Desempeño
 Web Cache==cache web
 #-----------------------------

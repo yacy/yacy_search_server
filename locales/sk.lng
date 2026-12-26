@@ -893,56 +893,6 @@ append==priložiť
 max. items==max. položky
 #-----------------------------
 
-#File: ConfigUpdate_p.html
-#---------------------------
-"Download Release"=="Stiahnuť vydanie"
-"Check for new Release"=="Skontrolujte nové vydanie"
-"Install Release"=="Inštalovať vydanie"
-"Delete Release"=="Odstrániť vydanie"
-"Check + Download + Install Release Now"=="Zaškrtnite + Stiahnuť + Nainštalujte vydanie teraz"
-"Submit"=="Odoslať"
-System Update==Aktualizácia systému
-Release will be installed. Please wait.==Vydanie sa nainštaluje. Čakajte prosím.
-This servlet can only be used on operating systems that are currently supported for deploy functions.==Tento servlet je možné použiť iba v operačných systémoch, ktoré sú momentálne podporované pre funkcie nasadenia.
-If you see this message this means that your operation system is not supported.==Ak uvidíte túto správu, znamená to, že váš operačný systém nie je podporovaný.
-Manual System Update==Manuálna aktualizácia systému
-Current installed Release==Aktuálne nainštalované vydanie
-(unsigned)==(nepodpísané)
-(signed)==(podpísané)
-Downloaded Releases==Stiahnuté vydania
-No downloaded releases available for deployment.==Nie sú k dispozícii žiadne stiahnuté vydania na nasadenie.
-(no signature)==(bez podpisu)
-no&nbsp;automated installation on development environments==no&nbsp;automatizovaná inštalácia vo vývojových prostrediach
-Automatic Update==Automatická aktualizácia
-check for new releases, download if available and restart with downloaded release==skontrolujte nové vydania, stiahnite, ak sú k dispozícii, a reštartujte so stiahnutým vydaním
-No more recent release found.==Nenašlo sa žiadne novšie vydanie.
-Omitting update because this is a development environment.==Aktualizácia sa vynecháva, pretože ide o vývojové prostredie.
-Omitting update because an error occurred while trying to deploy the release.==Aktualizácia sa vynecháva, pretože pri pokuse o nasadenie vydania sa vyskytla chyba.
-Automated System Update==Automatická aktualizácia systému
-manual update==manuálna aktualizácia
-no automatic look-up, updates can be made manually using this interface (see options above)==žiadne automatické vyhľadávanie, aktualizácie je možné vykonať manuálne pomocou tohto rozhrania (pozri možnosti vyššie)
-automatic update==automatická aktualizácia
-updates are made within fixed cycles:==aktualizácie sa vykonávajú v rámci pevných cyklov:
-Time between lookup==Čas medzi vyhľadávaním
-hours==hodiny
-Release blacklist==Uvoľnite čiernu listinu
-(regex on release number strings)==(regulárny výraz v reťazcoch čísla vydania)
-Release type==Typ uvoľnenia
-only main releases==iba hlavné vydania
-any release including developer releases==akékoľvek vydanie vrátane vydaní pre vývojárov
-Signed autoupdate:==Podpísaná automatická aktualizácia:
-only accept signed files==akceptovať iba podpísané súbory
-Accepted Changes.==Prijaté zmeny.
-System Update Statistics==Štatistika aktualizácie systému
-Last System Lookup==Posledné vyhľadávanie systému
-never==nikdy
-Last Release Download==Stiahnutie posledného vydania
-Last Deploy==Posledné nasadenie
-You installed YaCy with a package manager. To update YaCy, use the package manager:==Nainštalovali ste YaCy pomocou správcu balíkov. Ak chcete aktualizovať YaCy, použite správcu balíkov:
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==manuálna aktualizácia:<br/>apt-get update &amp;&amp; apt-get install yacy
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==automatická aktualizácia: pridajte nasledujúci riadok do /etc/crontab<br/>0 6 * * * aktualizácia root apt-get &amp;&amp; apt-get -y --force-yes install yacy
-#-----------------------------
-
 #File: Connections_p.html
 #---------------------------
 Connection and Request Tracking==Sledovanie pripojení a požiadaviek
@@ -2707,7 +2657,6 @@ Absolute minimum==Absolútne minimum
 Autoregulate==Autoregulovať
 when absolute minimum limit has been reached.==keď sa dosiahne absolútny minimálny limit.
 The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :==Úloha autoregulácie vykonáva nasledujúcu postupnosť operácií, pričom sa zastaví, keď voľné miesto na disku presiahne hodnotu ustáleného stavu:
-delete old releases==odstrániť staré vydania
 delete logs==vymazať denníky
 delete robots.txt table==odstrániť tabuľku robots.txt
 delete news==vymazať novinky
@@ -3348,8 +3297,6 @@ HTTP client Settings==HTTP nastavenia klienta
 "banner"=="banner"
 "bad"=="zlý"
 "idea"=="nápad"
-"Update YaCy"=="Aktualizovať YaCy"
-"lock icon"=="ikona zámku"
 "good"=="dobre"
 Log-in as administrator to see full status==Ak chcete vidieť úplný stav, prihláste sa ako správca
 Welcome to YaCy!==Vitajte v YaCy!
@@ -3367,7 +3314,6 @@ or to set up a 'virtual server' in your router settings (often called DMZ).==ale
 Please be fair, contribute your own index to the global index.==Buďte prosím spravodliví a prispejte svojim vlastným indexom do globálneho indexu.
 it as soon as possible and restart YaCy.==čo najskôr a reštartujte YaCy.
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==Crawling is paused! Ak bolo prehľadávanie automaticky pozastavené, skontrolujte miesto na disku.
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==Môžete si stiahnuť novšiu verziu YaCy. Kliknutím sem nainštalujte túto aktualizáciu a reštartujte YaCy:
 You are running a server in senior mode and you support the global internet index,==Prevádzkujete server v seniorskom režime a podporujete globálny internetový index,
 You have a principal peer because you publish your seed-list to a public accessible server==Máte hlavného partnera, pretože publikujete svoj počiatočný zoznam na verejne prístupnom serveri
 If you need professional support, please write to==Ak potrebujete odbornú podporu, napíšte na
@@ -3439,9 +3385,6 @@ Professional Support==Profesionálna podpora
 Just a moment, please!==Len chvíľu, prosím!
 Then YaCy will restart.==Potom sa YaCy restartuje.
 If you can't reach YaCy's interface after 5 minutes restart failed.==Ak sa nemôžete dostať k rozhraniu YaCy po 5 minútach, reštartovanie zlyhalo.
-YaCy will be restarted after installation.==YaCy sa po inštalácii reštartuje.
-<b>The file you are trying to install is not located in the release directory.==<b>Súbor, ktorý sa pokúšate nainštalovať, sa nenachádza v adresári vydania.
-You are in a development environment or the file you are trying to install is empty.==Nachádzate sa vo vývojovom prostredí alebo súbor, ktorý sa pokúšate nainštalovať, je prázdny.
 #-----------------------------
 
 #File: Supporter.html
@@ -3962,7 +3905,7 @@ Target Analysis==Cieľová analýza
 Index Administration==Správa indexu
 System Administration==Správa systému
 Filter &amp; Blacklists==Filtrovať &amp; čierne listiny
-RAM/Disk Usage &amp; Updates==RAM/Disk využitie &amp; aktualizácie
+RAM/Disk Usage==Využitie RAM a disku
 Search Portal Integration==Integrácia vyhľadávacieho portálu
 Portal Configuration==Konfigurácia portálu
 Portal Design==Dizajn portálu
@@ -4188,10 +4131,9 @@ MediaWiki Dump==MediaWiki Dump
 
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==RAM/Disk využitie &amp; aktualizácie
+RAM/Disk Usage==Využitie RAM a disku
 Performance==Výkon
 Web Cache==Webová vyrovnávacia pamäť
-Download System Update==Stiahnite si aktualizáciu systému
 #-----------------------------
 
 #File: env/templates/submenuPortalConfiguration.template

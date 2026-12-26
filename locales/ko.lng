@@ -884,56 +884,6 @@ append==추가
 max. items==최대. 아이템
 #-----------------------------
 
-#File: ConfigUpdate_p.html
-#---------------------------
-"Download Release"=="릴리스 다운로드"
-"Check for new Release"=="새 릴리스 확인"
-"Install Release"=="릴리스 설치"
-"Delete Release"=="릴리스 삭제"
-"Check + Download + Install Release Now"=="지금 릴리스 확인 + 다운로드 + 설치"
-"Submit"=="제출하다"
-System Update==시스템 업데이트
-Release will be installed. Please wait.==릴리스가 설치됩니다. 기다리세요.
-This servlet can only be used on operating systems that are currently supported for deploy functions.==이 서블릿은 현재 배포 기능이 지원되는 운영 체제에서만 사용할 수 있습니다.
-If you see this message this means that your operation system is not supported.==이 메시지가 표시되면 운영 체제가 지원되지 않는다는 의미입니다.
-Manual System Update==수동 시스템 업데이트
-Current installed Release==현재 설치된 릴리스
-(unsigned)==(서명되지 않음)
-(signed)==(서명)
-Downloaded Releases==다운로드한 릴리스
-No downloaded releases available for deployment.==배포할 수 있는 다운로드된 릴리스가 없습니다.
-(no signature)==(서명 없음)
-no&nbsp;automated installation on development environments==no&nbsp;개발 환경에 자동 설치
-Automatic Update==자동 업데이트
-check for new releases, download if available and restart with downloaded release==새 릴리스가 있는지 확인하고, 사용 가능한 경우 다운로드한 후 다운로드한 릴리스로 다시 시작하세요.
-No more recent release found.==더 이상 최신 릴리스를 찾을 수 없습니다.
-Omitting update because this is a development environment.==개발 환경이므로 업데이트를 생략합니다.
-Omitting update because an error occurred while trying to deploy the release.==릴리스를 배포하는 동안 오류가 발생하여 업데이트를 생략합니다.
-Automated System Update==자동화된 시스템 업데이트
-manual update==수동 업데이트
-no automatic look-up, updates can be made manually using this interface (see options above)==자동 조회가 없으며 이 인터페이스를 사용하여 수동으로 업데이트할 수 있습니다(위 옵션 참조).
-automatic update==자동 업데이트
-updates are made within fixed cycles:==업데이트는 고정된 주기 내에 이루어집니다.
-Time between lookup==조회 사이의 시간
-hours==시간
-Release blacklist==블랙리스트 출시
-(regex on release number strings)==(릴리스 번호 문자열의 정규식)
-Release type==출시 유형
-only main releases==주요 릴리스만
-any release including developer releases==개발자 릴리스를 포함한 모든 릴리스
-Signed autoupdate:==서명된 자동 업데이트:
-only accept signed files==서명된 파일만 허용
-Accepted Changes.==허용된 변경 사항.
-System Update Statistics==시스템 업데이트 통계
-Last System Lookup==마지막 시스템 조회
-never==절대
-Last Release Download==마지막 릴리스 다운로드
-Last Deploy==마지막 배포
-You installed YaCy with a package manager. To update YaCy, use the package manager:==패키지 관리자를 사용하여 YaCy을 설치했습니다. YaCy을 업데이트하려면 패키지 관리자를 사용하세요.
-manual update:<br/>apt-get update &amp;&amp; apt-get install yacy==수동 업데이트:<br/>apt-get 업데이트 &amp;&amp; apt-get install yacy
-automatic update: add the following line to /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy==자동 업데이트: /etc/crontab<br/>0 6 * * * root apt-get update &amp;&amp; apt-get -y --force-yes install yacy에 다음 줄을 추가합니다.
-#-----------------------------
-
 #File: Connections_p.html
 #---------------------------
 Connection and Request Tracking==연결 및 요청 추적
@@ -2698,7 +2648,6 @@ Absolute minimum==절대 최소
 Autoregulate==자동 조절
 when absolute minimum limit has been reached.==절대 최소 한도에 도달한 경우.
 The autoregulation task performs the following sequence of operations, stopping once free space disk is over the steady-state value :==자동 조절 작업은 다음과 같은 일련의 작업을 수행하며 디스크 여유 공간이 정상 상태 값을 초과하면 중지됩니다.
-delete old releases==이전 릴리스 삭제
 delete logs==로그 삭제
 delete robots.txt table==robots.txt 테이블 삭제
 delete news==뉴스 삭제
@@ -3339,8 +3288,6 @@ HTTP client Settings==HTTP 클라이언트 설정
 "banner"=="기치"
 "bad"=="나쁜"
 "idea"=="아이디어"
-"Update YaCy"=="YaCy 업데이트"
-"lock icon"=="자물쇠 아이콘"
 "good"=="좋은"
 Log-in as administrator to see full status==전체 상태를 보려면 관리자로 로그인하세요.
 Welcome to YaCy!==YaCy에 오신 것을 환영합니다!
@@ -3358,7 +3305,6 @@ or to set up a 'virtual server' in your router settings (often called DMZ).==또
 Please be fair, contribute your own index to the global index.==공정하게 자신의 인덱스를 글로벌 인덱스에 기여하십시오.
 it as soon as possible and restart YaCy.==가능한 한 빨리 취소하고 YaCy을(를) 다시 시작하세요.
 Crawling is paused! If the crawling was paused automatically, please check your disk space.==크롤링이 일시중지되었습니다. 크롤링이 자동으로 일시 중지된 경우 디스크 공간을 확인하세요.
-You can download a more recent version of YaCy. Click here to install this update and restart YaCy:==YaCy의 최신 버전을 다운로드할 수 있습니다. 이 업데이트를 설치하고 YaCy을(를) 다시 시작하려면 여기를 클릭하세요.
 You are running a server in senior mode and you support the global internet index,==귀하는 시니어 모드에서 서버를 실행하고 있으며 글로벌 인터넷 인덱스를 지원합니다.
 You have a principal peer because you publish your seed-list to a public accessible server==공개적으로 액세스할 수 있는 서버에 시드 목록을 게시하므로 주요 피어가 있습니다.
 If you need professional support, please write to==전문적인 지원이 필요한 경우 다음 주소로 편지를 보내주세요.
@@ -3430,9 +3376,6 @@ Professional Support==전문적인 지원
 Just a moment, please!==잠시만 기다려주세요!
 Then YaCy will restart.==그러면 YaCy이 다시 시작됩니다.
 If you can't reach YaCy's interface after 5 minutes restart failed.==5분 후에도 YaCy의 인터페이스에 연결할 수 없으면 재시작이 실패합니다.
-YaCy will be restarted after installation.==YaCy은 설치 후 다시 시작됩니다.
-<b>The file you are trying to install is not located in the release directory.==<b>설치하려는 파일이 릴리스 디렉터리에 없습니다.
-You are in a development environment or the file you are trying to install is empty.==개발 환경에 있거나 설치하려는 파일이 비어 있습니다.
 #-----------------------------
 
 #File: Supporter.html
@@ -3953,7 +3896,7 @@ Target Analysis==타겟 분석
 Index Administration==지수 관리
 System Administration==시스템 관리
 Filter &amp; Blacklists==&amp; 블랙리스트 필터링
-RAM/Disk Usage &amp; Updates==RAM/Disk 사용량 &amp; 업데이트
+RAM/Disk Usage==메모리 및 디스크 사용량
 Search Portal Integration==검색포털 통합
 Portal Configuration==포털 구성
 Portal Design==포털 디자인
@@ -4179,10 +4122,9 @@ MediaWiki Dump==미디어위키 덤프
 
 #File: env/templates/submenuMaintenance.template
 #---------------------------
-RAM/Disk Usage &amp; Updates==RAM/Disk 사용량 &amp; 업데이트
+RAM/Disk Usage==메모리 및 디스크 사용량
 Performance==성능
 Web Cache==웹 캐시
-Download System Update==시스템 업데이트 다운로드
 #-----------------------------
 
 #File: env/templates/submenuPortalConfiguration.template
