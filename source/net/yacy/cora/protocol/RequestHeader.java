@@ -141,17 +141,27 @@ public class RequestHeader extends HeaderFramework implements HttpServletRequest
         return FileType.HTML;
     }
 
+    /** Browser navigation can come from another site even on a loopback socket with no Referer. */
+    public static boolean isCrossOrigin(final HttpServletRequest request) {
+        final String site = request.getHeader("Sec-Fetch-Site");
+        // Either header can rule out a local request. Same-site can mean a different port.
+        if (site != null && !"none".equals(site) && !"same-origin".equals(site)) return true;
+        final String origin = request.getHeader("Origin");
+        if (origin == null) return false; // Direct navigation and local scripts such as bin/apicall.sh
+        final String host = request.getHeader(HOST);
+        return host == null || !origin.equalsIgnoreCase(request.getScheme() + "://" + host);
+    }
+
     public boolean accessFromLocalhost() {
         // authorization for localhost, only if flag is set to grant localhost access as admin.
         // This is an access-control decision, therefore the true socket peer must be used:
         // the client-controlled (and trivially spoofable) X-Real-IP header must NOT be honored here.
         final String clientIP = this.getRemoteSocketAddr();
-        if ( !Domains.isLocalhost(clientIP) ) {
+        if (!Domains.isLocalhost(clientIP) || isCrossOrigin(this)) {
             return false;
         }
         final String refererHost = this.refererHost();
-        if (refererHost == null || refererHost.isEmpty() || Domains.isLocalhost(refererHost)) return true;
-        return false;
+        return refererHost == null || refererHost.isEmpty() || Domains.isLocalhost(refererHost);
     }
     
     /**

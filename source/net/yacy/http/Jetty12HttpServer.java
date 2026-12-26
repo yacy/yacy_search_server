@@ -534,6 +534,12 @@ public class Jetty12HttpServer implements YaCyHttpServer {
             if (decision == AdminSecurity.AccessPolicy.Decision.PUBLIC) {
                 return super.prepareConstraintInfo(pathInContext, request);
             }
+            // A login challenge alone would still accept credentials cached by the browser.
+            if (RequestHeader.isCrossOrigin(request)) {
+                final RoleInfo forbidden = new RoleInfo();
+                forbidden.setForbidden(true);
+                return forbidden;
+            }
             if (decision == AdminSecurity.AccessPolicy.Decision.LOCAL_BYPASS) {
                 return null;
             }

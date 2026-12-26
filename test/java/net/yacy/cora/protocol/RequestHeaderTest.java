@@ -98,6 +98,45 @@ public class RequestHeaderTest {
         assertFalse(remote.accessFromLocalhost());
     }
 
+    @Test
+    public void testLocalhostBrowserOriginWithoutReferer() {
+        final RequestHeader request = new RequestHeader();
+        request.put(HeaderFramework.CONNECTION_PROP_CLIENTIP, "127.0.0.1");
+        request.put(HeaderFramework.HOST, "localhost:8090");
+        assertTrue(request.accessFromLocalhost()); // bin/apicall.sh
+
+        request.put("Sec-Fetch-Site", "none");
+        assertTrue(request.accessFromLocalhost()); // direct navigation
+        request.put("Sec-Fetch-Site", "same-origin");
+        assertTrue(request.accessFromLocalhost());
+        request.put("Origin", "http://example.org:8090");
+        assertFalse(request.accessFromLocalhost());
+        request.put("Origin", "null");
+        assertFalse(request.accessFromLocalhost());
+        request.put("Origin", "http://localhost:8090");
+        assertTrue(request.accessFromLocalhost());
+
+        request.put("Sec-Fetch-Site", "cross-site");
+        assertFalse(request.accessFromLocalhost());
+        request.remove("Origin");
+        request.put("Sec-Fetch-Site", "same-site");
+        assertFalse(request.accessFromLocalhost());
+        request.put("Sec-Fetch-Site", "cross-site");
+        assertFalse(request.accessFromLocalhost());
+
+        request.remove("Sec-Fetch-Site");
+        request.put("Origin", "http://localhost:8090");
+        assertTrue(request.accessFromLocalhost());
+        request.put("Origin", "http://localhost:8080");
+        assertFalse(request.accessFromLocalhost());
+        request.put("Origin", "https://localhost:8090");
+        assertFalse(request.accessFromLocalhost());
+        request.put("Origin", "http://example.org:8090");
+        assertFalse(request.accessFromLocalhost());
+        request.put("Origin", "null");
+        assertFalse(request.accessFromLocalhost());
+    }
+
     /**
      * Test of getServerPort method, of class RequestHeader.
      */

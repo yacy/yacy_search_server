@@ -53,6 +53,8 @@ Administrator access is required. YaCy protects `_p` pages as administration pag
 
 There are no secondary YaCy users or per-feature roles. Privileged actions use the built-in administrator authority only. When localhost access without an account is enabled, eligible local requests receive that same authority without credentials.
 
+Open protected pages directly or from the same YaCy origin. YaCy checks `Sec-Fetch-Site` and `Origin` independently. A `null` origin or a different scheme, host or port results in HTTP 403 even with saved credentials. Local command-line scripts can continue to omit both headers.
+
 Legacy `DATA/SETTINGS/user.heap` files are no longer loaded or modified. Keep or remove such a file according to your own backup policy.
 
 Protected related endpoint(s): `/ConfigAccounts_p.html`.
