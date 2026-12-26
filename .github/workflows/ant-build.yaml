@@ -67,3 +67,40 @@ jobs:
           Version: ${{ github.ref_name }}
         draft: false
         prerelease: false
+
+  publish-latest-dev:
+    needs: build-and-release
+    if: github.repository == 'yacy/yacy_search_server' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: latest-dev
+      queue: max
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: yacy-release
+
+    - name: Publish rolling master prerelease
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        mv yacy_*.tar.gz yacy.tar.gz
+        notes="Development build from master at $GITHUB_SHA."
+        if ! gh release view latest-dev >/dev/null 2>&1; then
+          gh release create latest-dev yacy.tar.gz --target "$GITHUB_SHA" \
+            --title latest-dev --notes "$notes" --prerelease --latest=false
+          exit 0
+        fi
+
+        # Builds can finish out of order. Never roll back a newer successful build.
+        status=$(gh api "repos/$GH_REPO/compare/latest-dev...$GITHUB_SHA" --jq .status)
+        if [[ "$status" == behind ]]; then
+          echo "A newer build is already published."
+          exit 0
+        fi
+        gh api --method PATCH "repos/$GH_REPO/git/refs/tags/latest-dev" -f sha="$GITHUB_SHA" -F force=true
+        gh release upload latest-dev yacy.tar.gz --clobber
+        gh release edit latest-dev --notes "$notes" --prerelease --latest=false
