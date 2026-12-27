@@ -97,6 +97,9 @@ public class WebFetchTool implements ToolHandler {
         if (!"http".equalsIgnoreCase(protocol) && !"https".equalsIgnoreCase(protocol)) {
             return recoverableErrorJson("Only http/https URLs are allowed. don't try again");
         }
+        if (ToolHandler.isBlockedHost(url.getHost())) {
+            return recoverableErrorJson("Local or private addresses are not allowed. don't try again");
+        }
 
         try (HTTPClient client = new HTTPClient(ClientIdentification.yacyInternetCrawlerAgent, 30000)) {
             byte[] content = client.GETbytes(url, null, null, TOOL_WEBFETCH_MAX_BYTES, false);
