@@ -305,12 +305,13 @@ var updateSidebar = function() {
 		};
 		var searchForm = document.forms.searchform;
 		if(searchForm != null) {
-			if(searchForm.resource != null && searchForm.resource.value != null) {
-				trailerParams.resource = searchForm.resource.value;
-			}
-			if(searchForm.auth != null && searchForm.auth.value != null) {
-				trailerParams.auth = searchForm.auth.value;
-			}
+			// Keep the current query, ranking modifier, content domain and pagination state
+			// when the trailer rebuilds the ranking buttons.
+			$.each($(searchForm).serializeArray(), function(index, field) {
+				if(field.name !== "eventID") {
+					trailerParams[field.name] = field.value;
+				}
+			});
 		}
 		$.get(
 			"yacysearchtrailer.html",
