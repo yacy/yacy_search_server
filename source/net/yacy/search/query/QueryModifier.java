@@ -113,7 +113,7 @@ public class QueryModifier {
         final int authori = querystring.indexOf("author:", 0);
         if (authori >= 0) {
             // check if the author was given with single quotes or without
-            final boolean quotes = (querystring.charAt(authori + 7) == '(');
+            final boolean quotes = querystring.startsWith("(", authori + 7);
             if ( quotes ) {
                 int ftb = querystring.indexOf(')', authori + 8);
                 this.author = querystring.substring(authori + 8, ftb == -1 ? querystring.length() : ftb);
@@ -128,6 +128,7 @@ public class QueryModifier {
                 querystring = querystring.replace("author:" + this.author, "").replace("  ", " ").trim();
                 add("author:" + author);
             }
+            if (this.author.isEmpty()) this.author = null; // no author given, do not filter
         }
 
         // parse keyword
