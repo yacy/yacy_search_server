@@ -410,34 +410,45 @@ public class ArrayStack implements BLOB {
         this.fileAgeLimit = Math.min(oneMonth, maxAge / 10);
     }
 
-    public void setMaxSize(final long maxSize) {
+    public synchronized void setMaxSize(final long maxSize) {
         this.repositorySizeMax = maxSize;
         this.fileSizeLimit = Math.min(maxFileSize, maxSize / 100L);
-        executeLimits();
+        executeLimits(maxSize);
     }
 
-    private void executeLimits() {
+    protected synchronized void executeLimits(final long sizeLimit) {
         // check if storage limits are reached and execute consequences
         if (this.blobs.isEmpty()) return;
 
         // age limit:
         while (!this.blobs.isEmpty() && System.currentTimeMillis() - this.blobs.get(0).creation.getTime() - this.fileAgeLimit > this.repositoryAgeMax) {
             // too old
-            final blobItem oldestBLOB = this.blobs.remove(0);
-            clearWritableReference(oldestBLOB);
-            oldestBLOB.blob.close(false);
-            oldestBLOB.blob = null;
-            FileUtils.deletedelete(oldestBLOB.location);
+            evictOldest();
         }
 
         // size limit
-        while (!this.blobs.isEmpty() && length() > this.repositorySizeMax) {
+        while (!this.blobs.isEmpty() && length() > sizeLimit) {
             // too large
-            final blobItem oldestBLOB = this.blobs.remove(0);
-            clearWritableReference(oldestBLOB);
-            oldestBLOB.blob.close(false);
-            FileUtils.deletedelete(oldestBLOB.location);
+            evictOldest();
         }
+    }
+
+    private void evictOldest() {
+        final blobItem oldest = this.blobs.remove(0);
+        clearWritableReference(oldest);
+        try {
+            onEviction(oldest.blob);
+        } catch (final IOException e) {
+            ConcurrentLog.logException(e);
+        } finally {
+            oldest.blob.close(false);
+            HeapWriter.delete(oldest.location);
+        }
+    }
+
+    /** Called with the stack locked, before closing a segment removed by a storage limit. */
+    protected void onEviction(final ImmutableBLOB segment) throws IOException {
+        // Most stacks have no associated data to remove.
     }
 
     /*
@@ -886,7 +897,7 @@ public class ArrayStack implements BLOB {
         }
         assert bi.writer != null;
         bi.writer.insert(key, b);
-        executeLimits();
+        executeLimits(this.repositorySizeMax);
     }
 
     /**

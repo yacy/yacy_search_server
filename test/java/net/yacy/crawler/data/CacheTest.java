@@ -43,10 +43,13 @@ import org.junit.Before;
 import org.junit.Test;
 
 import net.yacy.cora.document.id.DigestURL;
+import net.yacy.cora.order.Base64Order;
 import net.yacy.cora.protocol.Domains;
 import net.yacy.cora.protocol.ResponseHeader;
 import net.yacy.cora.util.ConcurrentLog;
 import net.yacy.kelondro.blob.ArrayStack;
+import net.yacy.kelondro.blob.MapHeap;
+import net.yacy.kelondro.data.word.Word;
 
 /**
  * Unit tests for the {@link Cache} class, and stress test as main function.
@@ -94,6 +97,99 @@ public class CacheTest {
 		/* Fill the content with random bytes so they can not be compressed */
 		new Random().nextBytes(content);
 		return content;
+	}
+
+	@Test
+	public void testEvictionRemovesResponseHeaders() throws IOException {
+		final DigestURL first = new DigestURL("https://example.org/first");
+		final DigestURL second = new DigestURL("https://example.org/second");
+		final ResponseHeader header = new ResponseHeader(HttpStatus.SC_OK);
+		final byte[] body = new byte[3 * 1024 * 1024];
+		new Random(1).nextBytes(body);
+		Cache.store(first, header, body);
+		Cache.commit();
+		assertNotNull(Cache.getResponseHeader(first.hash()));
+		Cache.store(second, header, body);
+		Cache.commit();
+
+		Cache.setMaxCacheSize(4 * 1024 * 1024);
+		// Cache.has() repairs orphans on lookup, so check the two stores independently.
+		assertFalse(Cache.hasContent(first.hash()));
+		assertNull(Cache.getResponseHeader(first.hash()));
+		assertNotNull(Cache.getResponseHeader(second.hash()));
+		assertArrayEquals(body, Cache.getContent(second.hash()));
+	}
+
+	@Test
+	public void testRotationUsesCombinedSizeAndSurvivesRestart() throws IOException {
+		final DigestURL first = new DigestURL("https://example.org/first");
+		final DigestURL second = new DigestURL("https://example.org/second");
+		final ResponseHeader header = new ResponseHeader(HttpStatus.SC_OK);
+		header.put("X-Test", "a".repeat(4096));
+		final byte[] body = new byte[3 * 1024 * 1024];
+		new Random(2).nextBytes(body);
+		// Both incompressible bodies fit, but not with their headers.
+		final long limit = 2L * body.length + 4096;
+		Cache.setMaxCacheSize(limit);
+		Cache.store(first, header, body);
+		Cache.commit();
+		Cache.store(second, header, body);
+		Cache.commit();
+		assertFalse(Cache.hasContent(first.hash()));
+		assertNull(Cache.getResponseHeader(first.hash()));
+		assertTrue(Cache.getActualCacheSize() <= limit);
+		Cache.close();
+		Cache.init(new File(System.getProperty("java.io.tmpdir"), "testCache"), "peerSalt",
+				limit, 2000, Deflater.BEST_COMPRESSION);
+		assertNull(Cache.getResponseHeader(first.hash()));
+		assertEquals(header.get("X-Test"), Cache.getResponseHeader(second.hash()).get("X-Test"));
+		assertArrayEquals(body, Cache.getContent(second.hash()));
+	}
+
+	@Test
+	public void testSmallBodiesDoNotLeaveUnboundedHeaders() throws IOException {
+		final long limit = 64 * 1024;
+		Cache.setMaxCacheSize(limit);
+		final ResponseHeader header = new ResponseHeader(HttpStatus.SC_OK);
+		header.put("X-Test", "a".repeat(4096));
+		for (int i = 0; i < 80; i++) {
+			Cache.store(new DigestURL("https://example.org/" + i), header, new byte[32]);
+			assertTrue(Cache.getActualCacheSize() <= limit);
+		}
+		Cache.commit();
+		assertNull(Cache.getResponseHeader(new DigestURL("https://example.org/0").hash()));
+		assertTrue(Cache.has(new DigestURL("https://example.org/79").hash()));
+	}
+
+	@Test
+	public void testLegacyHeadersWithoutBodies() throws Exception {
+		final File directory = new File(System.getProperty("java.io.tmpdir"), "testCache");
+		final DigestURL url = new DigestURL("https://example.org/orphan");
+		Cache.close();
+		final MapHeap legacy = new MapHeap(new File(directory, "responseHeader.heap"), Word.commonHashLength,
+				Base64Order.enhancedCoder, Cache.DEFAULT_RESPONSE_HEADER_BUFFER_SIZE, 100, ' ');
+		try {
+			legacy.insert(url.hash(), java.util.Map.of("X-Test", "a".repeat(4096)));
+		} finally {
+			legacy.close();
+		}
+		Cache.init(directory, "peerSalt", 2048, 2000, Deflater.BEST_COMPRESSION);
+		assertNull(Cache.getResponseHeader(url.hash()));
+		assertEquals(0, Cache.getActualCacheSize());
+	}
+
+	@Test
+	public void testHeaderBytesCountTowardsLimit() throws IOException {
+		final DigestURL url = new DigestURL("https://example.org/header");
+		final ResponseHeader header = new ResponseHeader(HttpStatus.SC_OK);
+		header.put("X-Test", "a".repeat(4096));
+		Cache.store(url, header, new byte[128]);
+		Cache.commit();
+		assertTrue(Cache.getActualCacheSize() >= 4096);
+		Cache.setMaxCacheSize(2048);
+		assertTrue(Cache.getActualCacheSize() <= 2048);
+		assertNull(Cache.getResponseHeader(url.hash()));
+		assertFalse(Cache.hasContent(url.hash()));
 	}
 
 	@Test

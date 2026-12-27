@@ -123,6 +123,11 @@ public class MapHeap implements Map<byte[], Map<String, String>> {
         return bb.toString();
     }
 
+    /** Bytes needed to append this record, including length, key and fixed-width write timestamp. */
+    public int recordSize(final Map<String, String> map) {
+        return Integer.BYTES + keylength() + UTF8.getBytes(map2string(map, "W00000000000000 ")).length;
+    }
+
     private static Map<String, String> bytes2map(final byte[] b) throws IOException, SpaceExceededException {
         final BufferedReader br = new BufferedReader(new InputStreamReader(new ByteArrayInputStream(b)));
         final Map<String, String> map = new ConcurrentHashMap<String, String>();
