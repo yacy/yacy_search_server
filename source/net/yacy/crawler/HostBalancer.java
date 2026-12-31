@@ -240,7 +240,10 @@ public class HostBalancer implements Balancer {
      */
     @Override
     public boolean has(final byte[] urlhashb) {
-        if (depthCache.has(urlhashb)) return true;
+        return depthCache.has(urlhashb) || hasInQueue(urlhashb);
+    }
+
+    private boolean hasInQueue(final byte[] urlhashb) {
         final String hosthash = ASCII.String(urlhashb, 6, 6);
         final HostQueue queue = this.queues.get(hosthash);
         if (queue == null) return false;
@@ -285,6 +288,24 @@ public class HostBalancer implements Balancer {
     @Override
     public String push(final Request entry, final CrawlProfile profile, final RobotsTxt robots) throws IOException, SpaceExceededException {
         if (this.has(entry.url().hash())) return "double occurrence";
+        return pushToHost(entry, profile, robots);
+    }
+
+    /**
+     * Accept a request already popped from another crawl stack. The shared depth
+     * cache still describes that request, not necessarily a duplicate here.
+     * @return true when inserted, false when this queue already holds the URL
+     */
+    public boolean pushTransferred(final Request entry, final RobotsTxt robots) throws IOException, SpaceExceededException {
+        final byte[] hash = entry.url().hash();
+        if (hasInQueue(hash)) return false;
+        final String warning = pushToHost(entry, null, robots);
+        if (warning == null) return true;
+        if (hasInQueue(hash)) return false;
+        throw new IOException(warning);
+    }
+
+    private String pushToHost(final Request entry, final CrawlProfile profile, final RobotsTxt robots) throws IOException, SpaceExceededException {
         depthCache.put(entry.url().hash(), entry.depth());
         final String hosthash = entry.url().hosthash();
 

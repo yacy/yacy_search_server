@@ -57,16 +57,16 @@ public class NoticedURL {
     }
 
     /** links found by crawling to depth-1 */
-    private Balancer coreStack;
+    private HostBalancer coreStack;
 
     /** links found by crawling at target depth */
-    private Balancer limitStack;
+    private HostBalancer limitStack;
 
     /** links from remote crawl orders (init on demand) */
-    private Balancer remoteStack;
+    private HostBalancer remoteStack;
 
     /** links that are not passed to a loader; the index will be generated from the Request entry */
-    private Balancer noloadStack;
+    private HostBalancer noloadStack;
 
     private final File cachePath;
 
@@ -173,6 +173,18 @@ public class NoticedURL {
             this.noloadStack.has(urlhashb);
     }
 
+    private HostBalancer stackForPush(final StackType stackType) {
+        switch (stackType) {
+            case LOCAL: return this.coreStack;
+            case GLOBAL: return this.limitStack;
+            case NOLOAD: return this.noloadStack;
+            case REMOTE:
+                if (this.remoteStack == null) initRemoteStack();
+                return this.remoteStack;
+            default: throw new IllegalArgumentException("Unknown stack: " + stackType);
+        }
+    }
+
     /**
      * push a crawl request on one of the different crawl stacks
      * @param stackType
@@ -181,18 +193,8 @@ public class NoticedURL {
      */
     public String push(final StackType stackType, final Request entry, CrawlProfile profile, final RobotsTxt robots) {
         try {
-            switch (stackType) {
-                case LOCAL:  return this.coreStack.push(entry, profile, robots);
-                case GLOBAL: return this.limitStack.push(entry, profile, robots);
-                case REMOTE: {
-                    if (this.remoteStack == null) {
-                        this.initRemoteStack();
-                    }
-                    return (this.remoteStack != null) ? this.remoteStack.push(entry, profile, robots) : "remote crawler stack deactivated";
-                }
-                case NOLOAD: return this.noloadStack.push(entry, profile, robots);
-                default:     return "stack type unknown";
-            }
+            final HostBalancer stack = stackForPush(stackType);
+            return stack == null ? "remote crawler stack deactivated" : stack.push(entry, profile, robots);
         } catch (final Exception er) {
             ConcurrentLog.logException(er);
             return "error pushing onto the crawl stack: " + er.getMessage();
@@ -288,17 +290,33 @@ public class NoticedURL {
         }
     }
 
-    protected void shift(final StackType fromStack, final StackType toStack, final CrawlSwitchboard cs, final RobotsTxt robots) {
+    /** Move one request without treating it as a newly discovered URL. */
+    protected boolean shift(final StackType fromStack, final StackType toStack, final CrawlSwitchboard cs, final RobotsTxt robots) {
+        if (fromStack == toStack) return false;
+        final HostBalancer destination = stackForPush(toStack);
+        if (destination == null) return false;
+        final Request entry;
         try {
-            final Request entry = this.pop(fromStack, false, cs, robots);
-            if (entry != null) {
-                final String warning = this.push(toStack, entry, null, robots);
-                if (warning != null) {
-                    ConcurrentLog.warn("NoticedURL", "shift from " + fromStack + " to " + toStack + ": " + warning);
-                }
-            }
+            entry = pop(fromStack, false, cs, robots);
         } catch (final IOException e) {
-            return;
+            ConcurrentLog.logException(e);
+            return false;
+        }
+        if (entry == null) return false;
+        try {
+            return destination.pushTransferred(entry, robots);
+        } catch (final IOException | SpaceExceededException | RuntimeException failure) {
+            // The pop has already removed this request. Restore it without
+            // clearing the shared depth cache or counting the domain again.
+            try {
+                stackForPush(fromStack).pushTransferred(entry, robots);
+                ConcurrentLog.warn("NoticedURL", "Cannot shift from " + fromStack + " to " + toStack
+                        + "; retained in source: " + failure.getMessage());
+            } catch (final IOException | SpaceExceededException | RuntimeException restoreFailure) {
+                failure.addSuppressed(restoreFailure);
+                ConcurrentLog.logException(failure);
+            }
+            return false;
         }
     }
 
