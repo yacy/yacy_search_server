@@ -1225,6 +1225,12 @@ Delete Citation Index (linking between URLs)==Видалити індекс ци
 Delete First-Seen Date Table==Видалити таблицю дат першого перегляду
 Stop Crawler and delete Crawl Queues==Зупиніть сканер і видаліть черги сканування
 Optimize Solr==Оптимізувати Solr
+Enter a positive segment count.==Введіть додатну кількість сегментів.
+Optimization not started: local disk space could not be verified.==Оптимізацію не розпочато: не вдалося перевірити вільне місце на локальному диску.
+Optimization not started: insufficient disk space.==Оптимізацію не розпочато: недостатньо місця на диску.
+Estimated free space required:==Оцінка потрібного вільного місця:
+Available:==Доступно:
+Optimization requested.==Надіслано запит на оптимізацію.
 merge to max.==злити до макс.
 segments==сегменти
 Reboot Solr Core==Перезавантажте Solr Core

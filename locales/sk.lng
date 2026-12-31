@@ -1599,6 +1599,12 @@ Delete HTTP &amp; FTP Cache==Odstrániť vyrovnávaciu pamäť HTTP &amp; FTP
 Stop Crawler and delete Crawl Queues==Zastavte prehľadávač a odstráňte zoznamy na prehľadávanie
 Delete robots.txt Cache==Odstrániť vyrovnávaciu pamäť robots.txt
 Optimize Solr==Optimalizovať Solr
+Enter a positive segment count.==Zadajte kladný počet segmentov.
+Optimization not started: local disk space could not be verified.==Optimalizácia sa nespustila: nepodarilo sa overiť miesto na lokálnom disku.
+Optimization not started: insufficient disk space.==Optimalizácia sa nespustila: nedostatok miesta na disku.
+Estimated free space required:==Odhad potrebného voľného miesta:
+Available:==K dispozícii:
+Optimization requested.==Požiadavka na optimalizáciu bola odoslaná.
 merge to max.==zlúčiť do max.
 segments==segmentov
 Reboot Solr Core==Reštartujte jadro Solr

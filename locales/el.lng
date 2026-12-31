@@ -1600,6 +1600,12 @@ Delete HTTP &amp; FTP Cache==Διαγραφή HTTP &amp; FTP Cache
 Stop Crawler and delete Crawl Queues==Σταματήστε το Crawler και διαγράψτε τις ουρές ανίχνευσης
 Delete robots.txt Cache==Διαγραφή cache robots.txt
 Optimize Solr==Βελτιστοποίηση Solr
+Enter a positive segment count.==Εισαγάγετε έναν θετικό αριθμό τμημάτων.
+Optimization not started: local disk space could not be verified.==Η βελτιστοποίηση δεν ξεκίνησε: δεν ήταν δυνατός ο έλεγχος του τοπικού χώρου στον δίσκο.
+Optimization not started: insufficient disk space.==Η βελτιστοποίηση δεν ξεκίνησε: ανεπαρκής χώρος στον δίσκο.
+Estimated free space required:==Εκτιμώμενος απαιτούμενος χώρος:
+Available:==Διαθέσιμος χώρος:
+Optimization requested.==Ζητήθηκε βελτιστοποίηση.
 merge to max.==συγχώνευση στο μέγ.
 segments==τμήματα
 Reboot Solr Core==Επανεκκίνηση Solr Core

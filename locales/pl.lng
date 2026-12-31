@@ -1605,6 +1605,12 @@ Delete HTTP &amp; FTP Cache==Usuń pamięć podręczną HTTP &amp; FTP
 Stop Crawler and delete Crawl Queues==Zatrzymaj crawlera i usuń kolejki crawla
 Delete robots.txt Cache==Usuń pamięć podręczną robots.txt
 Optimize Solr==Optymalizuj Solr
+Enter a positive segment count.==Podaj dodatnią liczbę segmentów.
+Optimization not started: local disk space could not be verified.==Nie rozpoczęto optymalizacji: nie można sprawdzić wolnego miejsca na dysku lokalnym.
+Optimization not started: insufficient disk space.==Nie rozpoczęto optymalizacji: za mało miejsca na dysku.
+Estimated free space required:==Szacowana ilość wymaganego wolnego miejsca:
+Available:==Dostępne:
+Optimization requested.==Wysłano żądanie optymalizacji.
 merge to max.==scal do maks.
 segments==segmenty
 Reboot Solr Core==Zrestartuj rdzeń Solr

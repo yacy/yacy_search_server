@@ -50,7 +50,7 @@ Use inspection before maintenance. First identify the exact URL, host, field, qu
 
 Administrator access is required. YaCy protects `_p` pages as administration pages.
 
-Protected related endpoint(s): `/IndexControlURLs_p.html`.
+Protected related endpoints: `/IndexControlURLs_p.html` and `/IndexControlURLs_p.xml`.
 
 Backend checks: transaction token for protected POST, transaction token issued for forms, user authentication.
 
@@ -61,7 +61,36 @@ Page backend: `source/net/yacy/htroot/IndexControlURLs_p.java`.
 | Endpoint | Method | Access | Backend |
 | --- | --- | --- | --- |
 | `/IndexControlURLs_p.html` | `POST` | admin | `source/net/yacy/htroot/IndexControlURLs_p.java` |
+| `/IndexControlURLs_p.xml` | `POST` | admin | `source/net/yacy/htroot/IndexControlURLs_p.java` |
 | `/ViewFile.html` | `GET` | public or page-dependent | `source/net/yacy/htroot/ViewFile.java` |
+
+### Optimize Solr
+
+Use an authenticated POST with the transaction token for the target path,
+`optimizesolr=1` and optionally `optimizemax` (positive maximum segment
+count, default 10). Send this action alone. A smaller segment count is not
+a space budget. Optimize can rewrite much of the index.
+
+Before dispatch, YaCy checks the local collection and, when enabled, the
+webgraph. On each filesystem it reserves the larger configured free-space
+threshold plus an estimated twice the index bytes (three times with
+compound files). Cores on the same store share one reserve. This conservative
+[force-merge estimate](https://lucene.apache.org/core/9_12_3/core/org/apache/lucene/index/IndexWriter.html#forceMerge(int))
+can overestimate a partial merge. It cannot reserve space or predict concurrent
+writes or readers. Remote Solr capacity must be checked on the remote servers.
+
+HTML reports the result beside the control. XML includes an `optimize`
+element for this action. Check its `status` attribute, not just HTTP 200:
+
+- `invalid-target`: correct the segment count.
+- `unavailable`: check the local core and filesystem permissions.
+- `insufficient-space`: compare `availableBytes` with `requiredBytes` on
+  the limiting store and free space before retrying.
+- `requested`: the call was dispatched, not proof of completion. Check Solr
+  logs and index health. Only dispatched calls enter the API history.
+
+A refusal does not start either merge. This check does not apply to ordinary
+background indexing or merges already in progress.
 
 ### Parameter Guide
 

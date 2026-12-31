@@ -1,5 +1,11 @@
 <?xml version="1.0"?>
 <data>
+    #(dumprestore_optimizeStatus)#::
+    <optimize status="invalid-target"/>::
+    <optimize status="unavailable"/>::
+    <optimize status="insufficient-space" requiredBytes="#[required]#" availableBytes="#[available]#"/>::
+    <optimize status="requested"/>
+    #(/dumprestore_optimizeStatus)#
     #(statisticslines)#::
     <domains>
       #{domains}#
