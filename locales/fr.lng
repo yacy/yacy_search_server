@@ -2657,6 +2657,12 @@ Delete remote solr index==Supprimer l'index Solr distant
 Domain==Domaine
 Index Deletion==Suppression de l'index
 Optimize Solr==Optimiser le Solr
+Enter a positive segment count.==Saisissez un nombre de segments supérieur à zéro.
+Optimization not started: local disk space could not be verified.==Optimisation non démarrée : impossible de vérifier l’espace disque local.
+Optimization not started: insufficient disk space.==Optimisation non démarrée : espace disque insuffisant.
+Estimated free space required:==Espace libre requis estimé :
+Available:==Disponible :
+Optimization requested.==Optimisation demandée.
 Reboot Solr Core==Redémarrer le noyau de Solr
 Retrieve by URL-Hash:==Récupérer par URL-Hash:
 Retrieve by URL:==Récupérer par URL:

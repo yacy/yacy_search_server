@@ -1600,6 +1600,12 @@ Delete HTTP &amp; FTP Cache==删除HTTP &amp; FTP 缓存
 Stop Crawler and delete Crawl Queues==停止爬网程序并删除爬网队列
 Delete robots.txt Cache==删除robots.txt缓存
 Optimize Solr==优化Solr
+Enter a positive segment count.==请输入大于零的段数。
+Optimization not started: local disk space could not be verified.==未启动优化：无法检查本地磁盘空间。
+Optimization not started: insufficient disk space.==未启动优化：磁盘空间不足。
+Estimated free space required:==预计所需可用空间：
+Available:==可用空间：
+Optimization requested.==已请求优化。
 merge to max.==合并到最大值
 segments==段
 Reboot Solr Core==重新启动 Solr 核心

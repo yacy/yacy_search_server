@@ -1590,6 +1590,12 @@ Delete HTTP &amp; FTP Cache== मिटाना HTTP &amp; FTP कैश
 Stop Crawler and delete Crawl Queues==क्रॉलर रोकें और क्रॉल कतारें हटाएं
 Delete robots.txt Cache==मिटाना robots.txt कैश
 Optimize Solr==अनुकूलन Solr
+Enter a positive segment count.==खंडों की संख्या शून्य से अधिक दर्ज करें।
+Optimization not started: local disk space could not be verified.==अनुकूलन शुरू नहीं हुआ: स्थानीय डिस्क पर खाली स्थान की जाँच नहीं हो सकी।
+Optimization not started: insufficient disk space.==अनुकूलन शुरू नहीं हुआ: डिस्क पर पर्याप्त खाली स्थान नहीं है।
+Estimated free space required:==अनुमानित आवश्यक खाली स्थान:
+Available:==उपलब्ध:
+Optimization requested.==अनुकूलन का अनुरोध किया गया।
 merge to max.==अधिकतम में विलय करें
 segments==खंडों
 Reboot Solr Core==Solr कोर को रीबूट करें

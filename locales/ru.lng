@@ -1475,6 +1475,12 @@ Retrieve by URL:==Получить URL:
 Retrieve by URL-Hash:==Получить по URL-Hash:
 Delete First-Seen Date Table==Удалить таблицу дат первого посещения
 Optimize Solr==Оптимизировать Solr
+Enter a positive segment count.==Введите положительное число сегментов.
+Optimization not started: local disk space could not be verified.==Оптимизация не начата: не удалось проверить свободное место на локальном диске.
+Optimization not started: insufficient disk space.==Оптимизация не начата: недостаточно места на диске.
+Estimated free space required:==Оценка необходимого свободного места:
+Available:==Доступно:
+Optimization requested.==Запрошена оптимизация.
 merge to max.==объединить до макс.
 segments==сегменты
 This feature is available when using exclusively a local embedded Solr.==Эта функция доступна при использовании исключительно локального встроенного Solr.

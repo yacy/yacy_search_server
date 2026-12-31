@@ -1595,6 +1595,12 @@ Delete HTTP &amp; FTP Cache==HTTP &amp; FTPのキャッシュを削除する
 Stop Crawler and delete Crawl Queues==クローラーを停止し、クロール キューを削除する
 Delete robots.txt Cache==robots.txtのキャッシュを削除する
 Optimize Solr==Solr を最適化する
+Enter a positive segment count.==セグメント数に正の整数を入力してください。
+Optimization not started: local disk space could not be verified.==ローカルディスクの空き容量を確認できないため、最適化を開始しませんでした。
+Optimization not started: insufficient disk space.==ディスクの空き容量が不足しているため、最適化を開始しませんでした。
+Estimated free space required:==必要な空き容量の目安：
+Available:==空き容量：
+Optimization requested.==最適化を要求しました。
 merge to max.==最大までマージします。
 segments==セグメント
 Reboot Solr Core==Solr コアを再起動します

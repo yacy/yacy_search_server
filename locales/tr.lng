@@ -1607,6 +1607,12 @@ Delete HTTP &amp; FTP Cache==HTTP &amp; FTP Önbelleği Sil
 Stop Crawler and delete Crawl Queues==Crawler'ı Durdur ve Crawl Sıralarını Sil
 Delete robots.txt Cache==robots.txt Önbelleği Sil
 Optimize Solr==Solr'ü Optimize Et
+Enter a positive segment count.==Pozitif bir segment sayısı girin.
+Optimization not started: local disk space could not be verified.==Optimizasyon başlatılmadı: yerel disk alanı doğrulanamadı.
+Optimization not started: insufficient disk space.==Optimizasyon başlatılmadı: disk alanı yetersiz.
+Estimated free space required:==Tahmini gerekli boş alan:
+Available:==Kullanılabilir alan:
+Optimization requested.==Optimizasyon istendi.
 merge to max.==maksimuma kadar birleştir
 segments==bölümler
 Reboot Solr Core==Solr Core'u Yeniden Başlat

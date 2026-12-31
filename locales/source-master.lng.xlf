@@ -4504,6 +4504,24 @@
     <trans-unit id="42627845" xml:space="preserve" approved="no" translate="yes">
        <source>Optimize Solr</source>
     </trans-unit>
+    <trans-unit id="2f15156c" xml:space="preserve" approved="no" translate="yes">
+       <source>Enter a positive segment count.</source>
+    </trans-unit>
+    <trans-unit id="502c9616" xml:space="preserve" approved="no" translate="yes">
+       <source>Optimization not started: local disk space could not be verified.</source>
+    </trans-unit>
+    <trans-unit id="2d02d735" xml:space="preserve" approved="no" translate="yes">
+       <source>Optimization not started: insufficient disk space.</source>
+    </trans-unit>
+    <trans-unit id="3ff441b1" xml:space="preserve" approved="no" translate="yes">
+       <source>Estimated free space required:</source>
+    </trans-unit>
+    <trans-unit id="2ac1aab1" xml:space="preserve" approved="no" translate="yes">
+       <source>Available:</source>
+    </trans-unit>
+    <trans-unit id="446fbef3" xml:space="preserve" approved="no" translate="yes">
+       <source>Optimization requested.</source>
+    </trans-unit>
     <trans-unit id="611c45e7" xml:space="preserve" approved="no" translate="yes">
        <source>merge to max.</source>
     </trans-unit>

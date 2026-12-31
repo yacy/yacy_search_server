@@ -1590,6 +1590,12 @@ Delete HTTP &amp; FTP Cache==HTTP &amp; FTP 캐시 삭제
 Stop Crawler and delete Crawl Queues==크롤러 중지 및 크롤링 대기열 삭제
 Delete robots.txt Cache==robots.txt 캐시 삭제
 Optimize Solr==Solr 최적화
+Enter a positive segment count.==세그먼트 수에 양의 정수를 입력하세요.
+Optimization not started: local disk space could not be verified.==로컬 디스크 공간을 확인할 수 없어 최적화를 시작하지 않았습니다.
+Optimization not started: insufficient disk space.==디스크 공간이 부족하여 최적화를 시작하지 않았습니다.
+Estimated free space required:==필요한 여유 공간 예상치:
+Available:==사용 가능:
+Optimization requested.==최적화를 요청했습니다.
 merge to max.==최대로 병합
 segments==세그먼트
 Reboot Solr Core==Solr 코어 재부팅

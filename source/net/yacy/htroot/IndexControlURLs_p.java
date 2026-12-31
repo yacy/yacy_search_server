@@ -26,14 +26,21 @@ package net.yacy.htroot;
 import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
+import java.nio.file.FileStore;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.solr.core.SolrCore;
+
 import net.yacy.cora.document.encoding.ASCII;
 import net.yacy.cora.document.id.DigestURL;
+import net.yacy.cora.federate.solr.instance.EmbeddedInstance;
 import net.yacy.cora.federate.yacy.CacheStrategy;
 import net.yacy.cora.protocol.ClientIdentification;
 import net.yacy.cora.protocol.RequestHeader;
@@ -50,6 +57,7 @@ import net.yacy.search.SwitchboardConstants;
 import net.yacy.search.index.Fulltext;
 import net.yacy.search.index.Segment;
 import net.yacy.search.schema.CollectionSchema;
+import net.yacy.search.schema.WebgraphSchema;
 import net.yacy.server.serverObjects;
 import net.yacy.server.serverSwitch;
 
@@ -84,6 +92,7 @@ public class IndexControlURLs_p {
         final List<File> dumpFiles =  segment.fulltext().dumpFiles();
         prop.put("dumprestore_dumpfile", dumpFiles.size() == 0 ? "" : dumpFiles.get(dumpFiles.size() - 1).getAbsolutePath());
         prop.put("dumprestore_optimizemax", 10);
+        prop.put("dumprestore_optimizeStatus", 0);
         prop.put("dumprestore_rebootSolrEnabled",
                 sb.getConfigBool(SwitchboardConstants.CORE_SERVICE_FULLTEXT,
                         SwitchboardConstants.CORE_SERVICE_FULLTEXT_DEFAULT)
@@ -244,9 +253,20 @@ public class IndexControlURLs_p {
             /* Check the transaction is valid */
             TransactionManager.checkPostTransaction(header, post);
 
-            final int size = post.getInt("optimizemax", 10);
-            segment.fulltext().optimize(size);
-            sb.tables.recordAPICall(post, "IndexControlURLs_p.html", WorkTables.TABLE_API_TYPE_STEERING, "solr optimize " + size);
+            final int size = post.containsKey("optimizemax") ? post.getInt("optimizemax", 0) : 10;
+            final Fulltext fulltext = segment.fulltext();
+            final EmbeddedInstance local = fulltext.getEmbeddedInstance();
+            final boolean remoteOnly = local == null && fulltext.connectedRemoteSolr()
+                    && !sb.getConfigBool(SwitchboardConstants.CORE_SERVICE_FULLTEXT, SwitchboardConstants.CORE_SERVICE_FULLTEXT_DEFAULT);
+            if (size < 1) {
+                prop.put("dumprestore_optimizeStatus", 1);
+            } else if (remoteOnly || checkOptimizeSpace(local, fulltext.useWebgraph(),
+                    Math.max(sb.observer.getMinFreeDiskSteadystate(), sb.observer.getMinFreeDiskUndershot()), prop)) {
+                fulltext.optimize(size);
+                prop.put("dumprestore_optimizeStatus", 4);
+                sb.tables.recordAPICall(post, "IndexControlURLs_p.html", WorkTables.TABLE_API_TYPE_STEERING, "solr optimize " + size);
+            }
+            if (size > 0) prop.put("dumprestore_optimizemax", size);
         }
 
         if (post.containsKey("rebootsolr")) {
@@ -308,6 +328,47 @@ public class IndexControlURLs_p {
         prop.putNum("ucount", ucount);
         // return rewrite properties
         return prop;
+    }
+
+    /** Check all local targets before dispatching even the first optimize request. */
+    static boolean checkOptimizeSpace(final EmbeddedInstance local, final boolean webgraph,
+            final long reserve, final serverObjects prop) {
+        try {
+            if (local == null || reserve < 0) throw new IOException("Local Solr or disk reserve unavailable");
+            final String collection = local.getDefaultCoreName();
+            final List<String> targets = webgraph ? List.of(collection, WebgraphSchema.CORE_NAME) : List.of(collection);
+            final Map<FileStore, Long> requiredByStore = new HashMap<>();
+            for (final String name : targets) {
+                try (final SolrCore core = local.getCoreContainer().getCore(name)) {
+                    if (core == null) throw new IOException("Missing Solr core: " + name);
+                    final Path directory = Path.of(core.getIndexDir());
+                    final long bytes = core.getIndexSize();
+                    // Solr may return zero on a measurement error. The segment target is not a byte limit.
+                    if (bytes <= 0 || !Files.isWritable(directory)) throw new IOException("Cannot check Solr index: " + name);
+                    final FileStore store = Files.getFileStore(directory);
+                    // Lucene IndexWriter.forceMerge: estimate an additional 2x, or 3x with compound files.
+                    final long temporary = Math.multiplyExact(bytes, core.getSolrConfig().indexConfig.useCompoundFile ? 3L : 2L);
+                    requiredByStore.put(store, Math.addExact(requiredByStore.getOrDefault(store, reserve), temporary));
+                }
+            }
+            for (final Map.Entry<FileStore, Long> entry : requiredByStore.entrySet()) {
+                final long available = entry.getKey().getUsableSpace();
+                final long required = entry.getValue();
+                if (available < required) {
+                    prop.put("dumprestore_optimizeStatus", 3);
+                    prop.put("dumprestore_optimizeStatus_available", available);
+                    prop.put("dumprestore_optimizeStatus_required", required);
+                    prop.putNum("dumprestore_optimizeStatus_availableMiB", available / (1024L * 1024));
+                    prop.putNum("dumprestore_optimizeStatus_requiredMiB", 1 + (required - 1) / (1024L * 1024));
+                    return false;
+                }
+            }
+            return true;
+        } catch (final IOException | RuntimeException e) {
+            ConcurrentLog.warn("IndexControlURLs_p", "Cannot verify space for Solr optimization: " + e.getMessage());
+            prop.put("dumprestore_optimizeStatus", 2);
+            return false;
+        }
     }
 
     private static serverObjects genUrlProfile(final Segment segment, final URIMetadataNode entry, final String urlhash, final String nextTransactionToken) {

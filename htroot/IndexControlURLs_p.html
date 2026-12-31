@@ -118,6 +118,16 @@ function updatepage(str) {
     <form action="IndexControlURLs_p.html" method="post" enctype="multipart/form-data" accept-charset="UTF-8">
 	<input type="hidden" name="transactionToken" value="#[transactionToken]#" />
     <fieldset><legend>Optimize Solr</legend>
+      #(optimizeStatus)#::
+      <p class="alert alert-warning" role="alert">Enter a positive segment count.</p>::
+      <p class="alert alert-warning" role="alert">Optimization not started: local disk space could not be verified.</p>::
+      <p class="alert alert-warning" role="alert">
+        <strong>Optimization not started: insufficient disk space.</strong>
+        <span>Estimated free space required:</span> #[requiredMiB]# MiB.
+        <span>Available:</span> #[availableMiB]# MiB.
+      </p>::
+      <p class="alert alert-info" role="status">Optimization requested.</p>
+      #(/optimizeStatus)#
       <dl>
         <dt>&nbsp;</dt>
         <dd>merge to max. <input type="text" name="optimizemax" value="#[optimizemax]#" size="6" maxlength="6" /> segments

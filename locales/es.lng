@@ -1428,6 +1428,12 @@ Show top==Mostrar arriba
 domains from all URLs.==dominios de todos los URLs.
 "Generate Statistics"==Generar Estadísticas
 Optimize Solr==Optimizar Solr
+Enter a positive segment count.==Introduzca un número positivo de segmentos.
+Optimization not started: local disk space could not be verified.==No se inició la optimización: no se pudo comprobar el espacio en el disco local.
+Optimization not started: insufficient disk space.==No se inició la optimización: espacio en disco insuficiente.
+Estimated free space required:==Espacio libre necesario estimado:
+Available:==Disponible:
+Optimization requested.==Optimización solicitada.
 Reboot Solr Core==Reiniciar núcleo Solr
 "Shut Down and Re-Start Solr"=="Cerrar y reiniciar Solr"
 "delete all"=="eliminar todo"
