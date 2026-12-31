@@ -26,6 +26,7 @@ package net.yacy.search;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 
 import org.apache.commons.io.FileUtils;
 
@@ -51,7 +52,15 @@ public class ResourceObserver {
         /** wanted-space state between steady-state and under/overshot */
         NOMINAL,
         /** largest space state, below steady-state */
-        AMPLE;
+        AMPLE,
+        /** No usable bytes or no reliable reading. Pause writes, but do not delete data. */
+        UNAVAILABLE;
+
+        static Space forFreeBytes(final long bytes, final long hardLimit, final long steadyState) {
+            if (bytes <= 0) return UNAVAILABLE;
+            if (bytes < hardLimit) return EXHAUSTED;
+            return bytes < steadyState ? NOMINAL : AMPLE;
+        }
     }
 
     private final Switchboard sb;
@@ -82,7 +91,8 @@ public class ResourceObserver {
             this.normalizedDiskUsed != Space.AMPLE ||
             this.normalizedMemoryFree != Space.AMPLE ) {
     	    String reason = "";
-            if (this.normalizedDiskFree != Space.AMPLE) reason += " not enough disk space, " + getUsableSpace();
+            if (this.normalizedDiskFree == Space.UNAVAILABLE) reason += " no usable disk space or measurement unavailable";
+            else if (this.normalizedDiskFree != Space.AMPLE) reason += " not enough disk space, " + getUsableSpace();
             if (this.normalizedDiskUsed != Space.AMPLE) reason += " too high disk usage, " + getNormalizedDiskUsed(true);
             if (this.normalizedMemoryFree != Space.AMPLE ) reason += " not enough memory space";
 			if (!this.sb.crawlJobIsPaused(SwitchboardConstants.CRAWLJOB_LOCAL_CRAWL)) {
@@ -96,7 +106,8 @@ public class ResourceObserver {
                                 this.sb.setConfig(SwitchboardConstants.CRAWLJOB_REMOTE_AUTODISABLED,true);
 			}
 
-    		if ((this.normalizedDiskFree == Space.EXHAUSTED || this.normalizedMemoryFree != Space.AMPLE) && this.sb.getConfigBool(SwitchboardConstants.INDEX_RECEIVE_ALLOW, false)) {
+            if ((this.normalizedDiskFree == Space.EXHAUSTED || this.normalizedDiskFree == Space.UNAVAILABLE ||
+                    this.normalizedMemoryFree != Space.AMPLE) && this.sb.getConfigBool(SwitchboardConstants.INDEX_RECEIVE_ALLOW, false)) {
     			log.info("disabling index receive");
     			this.sb.setConfig(SwitchboardConstants.INDEX_RECEIVE_ALLOW, false);
     			this.sb.peers.mySeed().setFlagAcceptRemoteIndex(false);
@@ -104,16 +115,18 @@ public class ResourceObserver {
     		}
     	}
 
-        // shrink resources if space is EXHAUSTED
-        if ((this.normalizedDiskFree == Space.EXHAUSTED && this.sb.getConfigBool(SwitchboardConstants.RESOURCE_DISK_FREE_AUTOREGULATE, SwitchboardConstants.RESOURCE_DISK_FREE_AUTOREGULATE_DEFAULT)) ||
-            (this.normalizedDiskUsed == Space.EXHAUSTED && this.sb.getConfigBool(SwitchboardConstants.RESOURCE_DISK_USED_AUTOREGULATE, SwitchboardConstants.RESOURCE_DISK_USED_AUTOREGULATE_DEFAULT))) {
+        final boolean lowFreeSpace = this.normalizedDiskFree == Space.EXHAUSTED && this.sb.getConfigBool(
+                SwitchboardConstants.RESOURCE_DISK_FREE_AUTOREGULATE, SwitchboardConstants.RESOURCE_DISK_FREE_AUTOREGULATE_DEFAULT);
+        final boolean highDiskUsage = this.normalizedDiskUsed == Space.EXHAUSTED && this.sb.getConfigBool(
+                SwitchboardConstants.RESOURCE_DISK_USED_AUTOREGULATE, SwitchboardConstants.RESOURCE_DISK_USED_AUTOREGULATE_DEFAULT);
+        if (this.normalizedDiskFree != Space.UNAVAILABLE && (lowFreeSpace || highDiskUsage)) {
             shrinkmethods: while (true /*this is not a loop, just a construct that we can leave with a break*/) {
-                if (getNormalizedDiskFree() == Space.AMPLE && getNormalizedDiskUsed(false) == Space.AMPLE) break;
+                if (stopDiskCleanup()) break;
 
                 // clear HTCACHE
                 log.info("DISK SPACE EXHAUSTED - deleting HTCACHE");
                 Cache.clear();
-                if (getNormalizedDiskFree() == Space.AMPLE && getNormalizedDiskUsed(false) == Space.AMPLE) break;
+                if (stopDiskCleanup()) break;
                 
                 // delete logs
                 //if (getNormalizedDiskFree() == Space.AMPLE && getNormalizedDiskUsed(false) == Space.AMPLE) break;
@@ -121,19 +134,19 @@ public class ResourceObserver {
                 // delete robots.txt
                 log.info("DISK SPACE EXHAUSTED - deleting robots.txt database");
                 try {sb.robots.clear();} catch (final IOException e) {}
-                if (getNormalizedDiskFree() == Space.AMPLE && getNormalizedDiskUsed(false) == Space.AMPLE) break;
+                if (stopDiskCleanup()) break;
                 
                 // delete news
                 log.info("DISK SPACE EXHAUSTED - deleting News database");
                 sb.peers.newsPool.clear(NewsPool.INCOMING_DB); sb.peers.newsPool.clear(NewsPool.PROCESSED_DB);
                 sb.peers.newsPool.clear(NewsPool.OUTGOING_DB); sb.peers.newsPool.clear(NewsPool.PUBLISHED_DB);
-                if (getNormalizedDiskFree() == Space.AMPLE && getNormalizedDiskUsed(false) == Space.AMPLE) break;
+                if (stopDiskCleanup()) break;
                 
                 // clear citations
                 if (sb.index.connectedCitation()) {
                     log.info("DISK SPACE EXHAUSTED - deleting citations");
                     try {sb.index.urlCitation().clear();} catch (final IOException e) {}
-                    if (getNormalizedDiskFree() == Space.AMPLE && getNormalizedDiskUsed(false) == Space.AMPLE) break;
+                    if (stopDiskCleanup()) break;
                 }
                 
                 // throw away crawl queues, if they are large
@@ -142,7 +155,7 @@ public class ResourceObserver {
                     sb.crawlQueues.clear();
                     sb.crawlStacker.clear();
                     ResultURLs.clearStacks();
-                    if (getNormalizedDiskFree() == Space.AMPLE && getNormalizedDiskUsed(false) == Space.AMPLE) break;
+                    if (stopDiskCleanup()) break;
                 }
                 
                 // cut away too large RWIs
@@ -151,7 +164,7 @@ public class ResourceObserver {
                     int shrinkedReferences = termIndex.deleteOld(100, 10000);
                     if (shrinkedReferences > 0) {
                         log.info("DISK SPACE EXHAUSTED - shrinked " + shrinkedReferences + " RWI references to a maximum of 100");
-                        if (getNormalizedDiskFree() == Space.AMPLE && getNormalizedDiskUsed(false) == Space.AMPLE) break;
+                        if (stopDiskCleanup()) break;
                     }
                 } catch (IOException e) {
                 }
@@ -165,7 +178,7 @@ public class ResourceObserver {
                 // run a solr optimize
                 this.sb.index.fulltext().commit(false);
                 //this.sb.index.fulltext().optimize(1);
-                if (getNormalizedDiskFree() == Space.AMPLE && getNormalizedDiskUsed(false) == Space.AMPLE) break shrinkmethods;
+                if (stopDiskCleanup()) break shrinkmethods;
                 
                 /*
                 // delete old Solr documents
@@ -238,7 +251,15 @@ public class ResourceObserver {
     }
     
     public long getUsableSpace() {
-        return this.path.getUsableSpace();
+        try {
+            final long bytes = this.path.getUsableSpace();
+            if (bytes > 0) return bytes;
+            // File also reports zero on I/O errors. Retry with an API that reports failures.
+            return Files.getFileStore(this.path.toPath()).getUsableSpace();
+        } catch (final IOException | SecurityException | UnsupportedOperationException e) {
+            log.warn("Cannot measure usable space on " + this.path + ": " + e.getMessage());
+            return 0;
+        }
     }
     
     private Space getNormalizedDiskUsed(final boolean cached) {
@@ -260,31 +281,25 @@ public class ResourceObserver {
         return ret;
     }
 
-    /**
-     * returns the amount of disk space available
-     * @return <ul>
-     * <li><code>HIGH</code> if disk space is available</li>
-     * <li><code>MEDIUM</code> if low disk space is available</li>
-     * <li><code>LOW</code> if lower than hardlimit disk space is available</li>
-     * </ul>
-     */
     private Space getNormalizedDiskFree() {
-        final long currentSpace = getUsableSpace();
-    	//final long currentSpace = getUsableSpace(this.path);
-    	if (currentSpace < 1L) return Space.AMPLE; // this happens if the function does not work, like on Windows
-    	Space ret = Space.AMPLE;
-
-        if (currentSpace < getMinFreeDiskUndershot()) {
-            log.warn("Volume " + this.path.toString() + ": free space (" + (currentSpace / 1024 / 1024) + " MB) is too low (< " + (getMinFreeDiskSteadystate() / 1024 / 1024) + " MB)");
-            ret = Space.EXHAUSTED;
-            return ret;
+        final long bytes = getUsableSpace();
+        final long hardLimit = getMinFreeDiskUndershot();
+        final long steadyState = getMinFreeDiskSteadystate();
+        final Space space = Space.forFreeBytes(bytes, hardLimit, steadyState);
+        if (space == Space.UNAVAILABLE) {
+            log.warn("Volume " + this.path + ": no usable disk space or measurement unavailable; skipping automatic cleanup");
+        } else if (space == Space.EXHAUSTED) {
+            log.warn("Volume " + this.path + ": free space (" + (bytes / 1024 / 1024) + " MB) is too low (< " + (hardLimit / 1024 / 1024) + " MB)");
+        } else if (space == Space.NOMINAL) {
+            log.info("Volume " + this.path + ": free space (" + (bytes / 1024 / 1024) + " MB) is low, but nominal (< " + (steadyState / 1024 / 1024) + " MB)");
         }
-    	if (currentSpace < getMinFreeDiskSteadystate()) {
-    		log.info("Volume " + this.path.toString() + ": free space (" + (currentSpace / 1024 / 1024) + " MB) is low, but nominal (< " + (getMinFreeDiskSteadystate() / 1024 / 1024) + " MB)");
-    		ret = Space.NOMINAL;
-            return ret;
-    	}
-    	return ret;
+        return space;
+    }
+
+    /** Recheck before each destructive step, including when a measurement fails mid-cleanup. */
+    private boolean stopDiskCleanup() {
+        final Space free = getNormalizedDiskFree();
+        return free == Space.UNAVAILABLE || (free == Space.AMPLE && getNormalizedDiskUsed(false) == Space.AMPLE);
     }
 
     private Space getNormalizedMemoryFree() {
