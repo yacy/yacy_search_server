@@ -279,6 +279,8 @@ public class CrawlQueues {
             // move some tasks to the core crawl job so we have something to do
             final int toshift = Math.min(10, this.limitCrawlJobSize()); // this cannot be a big number because the balancer makes a forced waiting if it cannot balance
             for (int i = 0; i < toshift; i++) {
+                // A shift pops a URL and can consult robots.txt even before a local load is possible.
+                if (this.sb.crawlJobIsPaused(SwitchboardConstants.CRAWLJOB_LOCAL_CRAWL)) return false;
                 this.noticeURL.shift(NoticedURL.StackType.GLOBAL, NoticedURL.StackType.LOCAL, this.sb.crawler, this.sb.robots);
             }
             CrawlQueues.log.info("shifted " + toshift + " jobs from global crawl to local crawl (coreCrawlJobSize()=" + this.coreCrawlJobSize() +
@@ -295,16 +297,10 @@ public class CrawlQueues {
             return false;
         }
 
-        if (this.isPaused(SwitchboardConstants.CRAWLJOB_LOCAL_CRAWL)) {
-            if (CrawlQueues.log.isFine()) {
-                CrawlQueues.log.fine("omitting de-queue/local: paused");
-            }
-            return false;
-        }
-
         // do a local crawl
         Request urlEntry;
         while (!this.noticeURL.isEmpty(NoticedURL.StackType.LOCAL) || !this.noticeURL.isEmpty(NoticedURL.StackType.NOLOAD)) {
+            if (!awaitUnpaused(this.sb.crawlJobsStatus.get(SwitchboardConstants.CRAWLJOB_LOCAL_CRAWL))) return false;
             final String stats = "LOCALCRAWL[" +
                 this.noticeURL.stackSize(NoticedURL.StackType.NOLOAD) + ", " +
                 this.noticeURL.stackSize(NoticedURL.StackType.LOCAL) + ", " +
@@ -403,23 +399,23 @@ public class CrawlQueues {
     }
 
     /**
-     * if crawling was paused we have to wait until we were notified to continue
-     * blocks until pause is ended
-     * @param crawljob
-     * @return
+     * Wait for a crawl job to resume. A wakeup alone is not permission to
+     * proceed: the job may have been paused again before we reacquired the lock.
+     * @return false if interrupted while waiting
      */
-    private boolean isPaused(final String crawljob) {
-        final Object[] status = this.sb.crawlJobsStatus.get(crawljob);
-        boolean pauseEnded = false;
-        synchronized(status[SwitchboardConstants.CRAWLJOB_SYNC]) {
-            if (((Boolean)status[SwitchboardConstants.CRAWLJOB_STATUS]).booleanValue()) {
+    static boolean awaitUnpaused(final Object[] status) {
+        final Object lock = status[SwitchboardConstants.CRAWLJOB_SYNC];
+        synchronized (lock) {
+            while ((Boolean) status[SwitchboardConstants.CRAWLJOB_STATUS]) {
                 try {
-                    status[SwitchboardConstants.CRAWLJOB_SYNC].wait();
+                    lock.wait();
+                } catch (final InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return false;
                 }
-                catch (final InterruptedException e) { pauseEnded = true;}
             }
+            return true;
         }
-        return pauseEnded;
     }
 
     /**
@@ -446,7 +442,15 @@ public class CrawlQueues {
         return null;
     }
 
+    private boolean remoteCrawlLoaderPaused() {
+        // The remote queue and its URL loader run on separate threads.
+        return this.sb.crawlJobIsPaused(SwitchboardConstants.CRAWLJOB_REMOTE_TRIGGERED_CRAWL)
+                || this.sb.crawlJobIsPaused(SwitchboardConstants.CRAWLJOB_REMOTE_CRAWL_LOADER);
+    }
+
     public boolean remoteCrawlLoaderJob() {
+        if (remoteCrawlLoaderPaused()) return false;
+
         // check if we are allowed to crawl urls provided by other peers
         if (!this.sb.peers.mySeed().getFlagAcceptRemoteCrawl()) {
             //this.log.logInfo("remoteCrawlLoaderJob: not done, we are not allowed to do that");
@@ -531,6 +535,11 @@ public class CrawlQueues {
         // we know a peer which should provide remote crawl entries. load them now.
 		final boolean preferHttps = this.sb.getConfigBool(SwitchboardConstants.NETWORK_PROTOCOL_HTTPS_PREFERRED,
 				SwitchboardConstants.NETWORK_PROTOCOL_HTTPS_PREFERRED_DEFAULT);
+        if (remoteCrawlLoaderPaused()) {
+            // Pause during provider selection: keep this unqueried peer for resume.
+            this.remoteCrawlProviderHashes.add(hash);
+            return false;
+        }
         final RSSFeed feed = Protocol.queryRemoteCrawlURLs(this.sb.peers, seed, 60, 10000, preferHttps);
         if (feed == null || feed.isEmpty()) {
             // try again and ask another peer
@@ -583,7 +592,7 @@ public class CrawlQueues {
             return false;
         }
 
-        if (this.isPaused(SwitchboardConstants.CRAWLJOB_LOCAL_CRAWL)) {
+        if (!awaitUnpaused(this.sb.crawlJobsStatus.get(SwitchboardConstants.CRAWLJOB_LOCAL_CRAWL))) {
             return false;
         }
 
@@ -612,6 +621,7 @@ public class CrawlQueues {
             int i = 0;
             int deepRatio = Integer.parseInt(this.sb.getConfig(SwitchboardConstants.AUTOCRAWL_RATIO, "50"));
             for (SolrDocument doc: resp.getResults()) {
+                if (this.sb.crawlJobIsPaused(SwitchboardConstants.CRAWLJOB_LOCAL_CRAWL)) return false;
 		if (doc == null) {
 		    continue;
 		}
@@ -690,10 +700,7 @@ public class CrawlQueues {
             return false;
         }
 
-        if (this.isPaused(SwitchboardConstants.CRAWLJOB_REMOTE_TRIGGERED_CRAWL)) {
-            if (CrawlQueues.log.isFinest()) {
-                CrawlQueues.log.finest("omitting de-queue/remote: paused");
-            }
+        if (!awaitUnpaused(this.sb.crawlJobsStatus.get(SwitchboardConstants.CRAWLJOB_REMOTE_TRIGGERED_CRAWL))) {
             return false;
         }
 
