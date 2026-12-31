@@ -16,6 +16,8 @@ Crawl Queue shows pending and failed indexing work.
 
 Use it to understand why documents have not reached the searchable index yet.
 
+`Delta/ms` estimates the remaining wait for a host, in milliseconds. A positive value means time remains; zero or a negative value means the estimated delay has elapsed. For example, `-60000` means the host passed that threshold about a minute ago, not that YaCy will retry in a minute. The clock keeps running while a crawl is paused. This is not a retry count or a guarantee that this host will be selected next.
+
 ## What You Can Do Here
 
 - Crawl Queue shows pending and failed indexing work.

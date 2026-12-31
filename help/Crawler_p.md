@@ -16,6 +16,8 @@ Crawler is the control room for running crawl jobs and queues.
 
 Use it to watch progress, pause or continue work, terminate jobs, and understand what the crawler is doing now.
 
+Pausing the local crawler also stops new transfers from the global queue into the local queue. Pausing the remote crawler stops requests for more URLs from peers. These controls are independent. Work already in progress can finish, so a pause does not freeze all counters or the [queue's host timers](IndexCreateQueues_p.md).
+
 ## What You Can Do Here
 
 - Crawler is the control room for running crawl jobs and queues.
