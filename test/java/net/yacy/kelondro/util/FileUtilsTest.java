@@ -291,4 +291,29 @@ public class FileUtilsTest {
 			file.delete();
 		}
 	}
+
+	@Test
+	public void testSaveMapPreservesPreviousFileOnWriteError() throws IOException {
+		final File directory = Files.createTempDirectory("FileUtilsTest").toFile();
+		final File file = new File(directory, "settings.conf");
+		try {
+			/* A hand-edited file is valid without an EOF marker. */
+			final byte[] original = "port=8123\n".getBytes(StandardCharsets.UTF_8);
+			Files.write(file.toPath(), original);
+			/* An unpaired surrogate makes the UTF-8 writer fail without filling a disk.
+			 * Exercise both a buffered close and a failure after a partial write. */
+			for (final int size : new int[] { 0, 32768 }) {
+				final String invalid = "x".repeat(size) + Character.MIN_HIGH_SURROGATE;
+				FileUtils.saveMap(file, Map.of("a", invalid, "port", "8090"), "test");
+				Assert.assertArrayEquals(original, Files.readAllBytes(file.toPath()));
+				Assert.assertArrayEquals(new String[] { file.getName() }, directory.list());
+			}
+			final Map<String, String> valid = Map.of("port", "8888", "value", "a=b\n\\\u00e9");
+			FileUtils.saveMap(file, valid, "test");
+			Assert.assertEquals(valid, FileUtils.loadMap(file));
+		} finally {
+			Files.deleteIfExists(file.toPath());
+			Files.deleteIfExists(directory.toPath());
+		}
+	}
 }
