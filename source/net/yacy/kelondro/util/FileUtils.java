@@ -31,7 +31,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.FilenameFilter;
@@ -41,11 +40,11 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.Reader;
-import java.io.UnsupportedEncodingException;
 import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -542,7 +541,6 @@ public final class FileUtils {
             /* Take the snapshot in write order so delayed callers cannot persist stale state. */
             final Map<String, String> propsCopy = new TreeMap<>(props);
             File tf = null;
-            PrintWriter pw = null;
             try {
                 final File parent = file.getAbsoluteFile().getParentFile();
                 if (parent != null && !parent.exists() && !parent.mkdirs()) {
@@ -553,36 +551,24 @@ public final class FileUtils {
                 final String prefix = (baseName.length() < 3) ? (baseName + "___").substring(0, 3) : baseName;
                 tf = File.createTempFile(prefix, ".tmp", parent);
 
-                pw = new PrintWriter(tf, StandardCharsets.UTF_8.name());
-                pw.println("# " + comment);
-                String key, value;
-                for ( final Map.Entry<String, String> entry : propsCopy.entrySet() ) {
-                    key = entry.getKey();
-                    if ( key != null ) {
-                        key = StringUtils.replaceEach(key, unescaped_strings_in, escaped_strings_out);
+                // A buffered write may fail only on close. Never install a partial file.
+                try (final BufferedWriter writer = Files.newBufferedWriter(tf.toPath(), StandardCharsets.UTF_8)) {
+                    writer.write("# " + comment);
+                    writer.newLine();
+                    for (final Map.Entry<String, String> entry : propsCopy.entrySet()) {
+                        final String key = StringUtils.replaceEach(entry.getKey(), unescaped_strings_in, escaped_strings_out);
+                        final String value = entry.getValue() == null ? "" :
+                                StringUtils.replaceEach(entry.getValue(), unescaped_strings_in, escaped_strings_out);
+                        writer.write(key + "=" + value);
+                        writer.newLine();
                     }
-                    if ( entry.getValue() == null ) {
-                        value = "";
-                    } else {
-                        value = entry.getValue();
-                        value = StringUtils.replaceEach(value, unescaped_strings_in, escaped_strings_out);
-                    }
-                    pw.println(key + "=" + value);
+                    writer.write("# EOF");
+                    writer.newLine();
                 }
-                pw.println("# EOF");
-                pw.flush();
-                pw.close();
-                pw = null;
-
                 forceMove(tf, file);
-            } catch (final FileNotFoundException | UnsupportedEncodingException e ) {
-                ConcurrentLog.warn("FileUtils", "Could not write map to temporary file for " + file + ": " + e.getMessage(), e);
             } catch (final IOException e) {
                 ConcurrentLog.severe("FileUtils", "Could not persist map to " + file + ": " + e.getMessage(), e);
             } finally {
-                if (pw != null) {
-                    pw.close();
-                }
                 if (tf != null && tf.exists()) {
                     FileUtils.deletedelete(tf);
                 }
